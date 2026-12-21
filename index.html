@@ -211,6 +211,31 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 .queue{margin:22px var(--gut) 0;background:rgba(0,0,0,.22);border-radius:12px;padding:12px 0 6px}
 .queue h3{margin:0 0 4px;padding:0 var(--gut);font-size:17px;font-weight:800}
 
+/* Big screen: phone turned sideways, or full screen. Video fills the height; controls sit beside it, never on it. */
+.side__close{display:none!important}
+.now .iconbtn{margin-left:0}
+.now>div{flex:1}
+body.wide.is-sing .dock{display:none}
+body.wide.is-sing .app{padding-bottom:0}
+body.wide .sing{display:flex;height:100vh;height:100dvh;min-height:0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:#000;overflow:hidden}
+body.wide .sing__bar{display:none}
+body.wide .vid{flex:1;height:100%;min-height:200px;aspect-ratio:auto}
+body.wide .side{width:232px;flex:none;height:100%;overflow-y:auto;background:linear-gradient(180deg,hsl(var(--h) 40% 20%),#121212 80%);padding:6px 0 calc(10px + var(--sb));display:flex;flex-direction:column}
+body.wide .side__close{display:grid!important;color:#fff;margin-left:4px}
+body.wide .now{padding:0 8px 0 14px;gap:4px}
+body.wide .now h2{font-size:15px;-webkit-line-clamp:3}
+body.wide .now small{font-size:12px}
+body.wide .seekrow{padding:6px 12px 0;gap:6px}
+body.wide .ctl{gap:4px;padding:0 6px}
+body.wide .ctl .iconbtn{width:44px;height:44px}
+body.wide .ctl .iconbtn svg{width:26px;height:26px}
+body.wide .bigplay{width:58px;height:58px}
+body.wide .bigplay svg{width:26px;height:26px}
+body.wide .speed{padding:10px 8px 0;gap:4px}
+body.wide .speed span{display:none}
+body.wide .speed .pill{padding:6px 9px;font-size:12px;min-height:30px}
+body.wide .note,body.wide .queue{display:none}
+#v-sing:fullscreen{width:100%;height:100%}
 /* Dock: mini player + tabs */
 /* Tab bar pinned to the bottom of the screen. */
 .dock{position:fixed;left:0;bottom:0;width:100%;z-index:20;background:#121212;box-shadow:0 -1px 0 rgba(255,255,255,.06);transition:transform .2s var(--ease)}
@@ -325,8 +350,11 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
     <button type="button" class="iconbtn" id="singMore" aria-label="Song options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
   <div class="vid" id="vid"><div class="vid__empty" id="vidEmpty">Pick a song to start singing.</div><div id="ytp"></div></div>
+  <div class="side">
+  <button type="button" class="iconbtn side__close" data-back aria-label="Close player"><svg viewBox="0 0 24 24"><path d="M4.6 8.6 12 16l7.4-7.4 1.4 1.4L12 18.8 3.2 10z"/></svg></button>
   <div class="now">
     <div style="min-width:0"><h2 id="nowTitle">Nothing playing</h2><small id="nowBy"></small></div>
+    <button type="button" class="iconbtn" id="fullBtn" aria-label="Full screen"><svg viewBox="0 0 24 24"><path id="fullP" d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
     <button type="button" class="iconbtn" id="nowAdd" aria-label="Add to playlist"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm1 3v4h4v2h-4v4h-2v-4H7v-2h4V7z"/></svg></button>
   </div>
   <div class="seekrow">
@@ -342,6 +370,7 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
   <div class="speed" id="speed" role="group" aria-label="Speed"><span>Speed</span></div>
   <p class="note">Lyrics are on the video. Plug your mic into the speaker and set its echo there.</p>
   <div class="queue" id="queueBox" hidden><h3>Up next</h3><ul class="list" id="queue"></ul></div>
+  </div>
 </section>
 </div>
 
@@ -374,7 +403,9 @@ let P_ALERT="";
 const CFG=window.ENCORE_CONFIG||{};
 const HAS_ID=!!CFG.clientId&&!/YOUR_CLIENT_ID/.test(CFG.clientId);
 const DEMO=new URLSearchParams(location.search).has("demo");
-const SCOPE="https://www.googleapis.com/auth/youtube";
+const YT_SCOPE="https://www.googleapis.com/auth/youtube";
+const SCOPE=YT_SCOPE+" openid email";
+const SCOPE_V=2; /* bump when SCOPE changes, so Google asks once for the new permission */
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const decode=t=>{const d=document.createElement("textarea");d.innerHTML=t||"";return d.value};
@@ -397,15 +428,19 @@ const MIXES=[
 
 /* ---------- Auth (Google Identity Services, token model) ---------- */
 const Auth={token:null,exp:0,client:null};
-(function(){try{const t=JSON.parse(sessionStorage.getItem("encore.tok")||"null");if(t&&t.exp>Date.now()+60000){Auth.token=t.t;Auth.exp=t.exp}}catch(e){}})();
+/* The access token is kept in this browser's storage so closing the app doesn't sign you out.
+   Google makes it expire after about an hour either way. */
+(function(){try{const t=JSON.parse(localStorage.getItem("encore.tok")||"null");if(t&&t.exp>Date.now()+60000){Auth.token=t.t;Auth.exp=t.exp}}catch(e){}})();
 const signedIn=()=>DEMO||(!!Auth.token&&Date.now()<Auth.exp-60000);
-function saveTok(){try{Auth.token?sessionStorage.setItem("encore.tok",JSON.stringify({t:Auth.token,exp:Auth.exp})):sessionStorage.removeItem("encore.tok")}catch(e){}}
+function saveTok(){try{Auth.token?localStorage.setItem("encore.tok",JSON.stringify({t:Auth.token,exp:Auth.exp})):localStorage.removeItem("encore.tok")}catch(e){}}
+const everSigned=()=>!!lsGet("encore.everSigned",false);
 function initAuth(){
   if(DEMO||!HAS_ID||!window.google||!google.accounts||!google.accounts.oauth2)return;
-  Auth.client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:r=>{
+  /* With a hint (your Google account), Google skips the account picker and the window closes by itself. */
+  Auth.client=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,hint:lsGet("encore.hint","")||undefined,login_hint:lsGet("encore.hint","")||undefined,callback:r=>{
     if(r.error){toast(r.error==="access_denied"?"You didn't allow access, so Encore can't load your YouTube playlists.":"Google sign-in didn't finish. Try again.");return}
-    if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE)){stay("Encore needs permission to manage your YouTube playlists.","Allow",()=>signIn(true));return}
-    Auth.token=r.access_token;Auth.exp=Date.now()+(+r.expires_in||3600)*1000;saveTok();lsSet("encore.everSigned",true);
+    if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,YT_SCOPE)){stay("Encore needs permission to manage your YouTube playlists.","Allow",()=>signIn(true));return}
+    Auth.token=r.access_token;Auth.exp=Date.now()+(+r.expires_in||3600)*1000;saveTok();lsSet("encore.everSigned",true);lsSet("encore.scopev",SCOPE_V);rememberAccount();
     clearStay();onSignedIn();
   },error_callback:err=>{const t=err&&err.type;
     toast(t==="popup_failed_to_open"?"Safari blocked the Google sign-in window. Allow pop-ups for this site, then tap Sign in again.":t==="popup_closed"?"The sign-in window closed before it finished.":"Google sign-in didn't finish. Try again.")}});
@@ -427,16 +462,24 @@ function signIn(forceConsent){
     else toast("Google sign-in is still loading. Tap Sign in again in a moment.");
     return;
   }
-  Auth.client.requestAccessToken({prompt:forceConsent===true||!lsGet("encore.everSigned",false)?"consent":""});
+  const fresh=forceConsent===true||!everSigned()||lsGet("encore.scopev",0)!==SCOPE_V;
+  Auth.client.requestAccessToken({prompt:fresh?"consent":"",hint:lsGet("encore.hint","")||undefined,login_hint:lsGet("encore.hint","")||undefined});
+}
+/* Remember which Google account signed in, so reconnecting can skip the account picker. */
+async function rememberAccount(){
+  try{const r=await fetch("https://openidconnect.googleapis.com/v1/userinfo",{headers:{Authorization:"Bearer "+Auth.token}});
+    if(!r.ok)return;const u=await r.json();const hint=u.email||u.sub;
+    if(hint){lsSet("encore.hint",hint);if(Auth.client&&!Auth.hinted){Auth.hinted=true;initAuth()}}}catch(e){}
 }
 function signOut(){
   if(Auth.token&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(Auth.token,()=>{});
-  Auth.token=null;Auth.exp=0;saveTok();Store.playlists=null;Store.items={};Store.channel="";refresh();toast("Signed out of YouTube.");
+  Auth.token=null;Auth.exp=0;saveTok();try{["encore.hint","encore.everSigned","encore.scopev"].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  Store.playlists=null;Store.items={};Store.channel="";initAuth();refresh();toast("Signed out of YouTube.");
 }
 /* ---------- Errors: every failure gets a kind, a plain title and one next step ---------- */
 class ApiError extends Error{constructor(kind,msg){super(msg||kind);this.kind=kind}}
 const ERR={
-  auth:["Your YouTube session ended","Google gives Encore access for about an hour at a time. Sign in again to keep going; it's usually one tap."],
+  auth:["Your YouTube session ended","Google gives Encore access for about an hour at a time. Tap Reconnect; it's one tap, no password."],
   scope:["Encore needs permission","Sign in again and allow Encore to manage your YouTube account. Without it, Encore can't load or save playlists."],
   quota:["Today's YouTube limit is used up","Encore has used today's free YouTube allowance. It resets at midnight US Pacific time (around 3–4 pm in Manila). Searches you've already done and playlists you've opened still work."],
   offline:["You're offline","Check your Wi-Fi or mobile data, then try again."],
@@ -496,7 +539,7 @@ async function api(path,params,method,body){
 /* For actions (add, rename, delete): a toast, or a lasting prompt when sign-in is needed. */
 function fail(e){
   e=asErr(e);
-  if(e.kind==="auth"||e.kind==="scope"){stay(errTitle(e)+".","Sign in",()=>signIn(e.kind==="scope"));return}
+  if(e.kind==="auth"||e.kind==="scope"){stay(errTitle(e)+".",e.kind==="auth"?"Reconnect":"Allow",()=>signIn(e.kind==="scope"));return}
   toast(errTitle(e)+". "+errText(e));
 }
 /* For screens: an error box in place of the content, with the right button. */
@@ -504,7 +547,7 @@ function errBox(e,retry){
   e=asErr(e);
   const auth=e.kind==="auth"||e.kind==="scope";
   return '<div class="errbox'+(e.kind==="quota"?" errbox--quota":"")+'" role="alert">'+svg(P_ALERT)+'<b>'+esc(errTitle(e))+'</b><p>'+esc(errText(e))+'</p><div class="row2">'
-    +(auth?'<button type="button" class="big" data-signin'+(e.kind==="scope"?' data-consent':'')+'>Sign in again</button>':'')
+    +(auth?'<button type="button" class="big" data-signin'+(e.kind==="scope"?' data-consent':'')+'>'+(e.kind==="scope"?"Allow access":"Reconnect")+'</button>':'')
     +(!auth&&!["quota","notfound","forbidden","bad","noembed"].includes(e.kind)&&retry?'<button type="button" class="big big--ghost" data-retry="'+esc(retry)+'">Try again</button>':'')
     +(e.kind==="notfound"||e.kind==="forbidden"?'<button type="button" class="big big--ghost" data-go="library">Go to Your Library</button>':'')+(e.kind==="noembed"||e.kind==="bad"?'<button type="button" class="big big--ghost" data-go="search">Back to Search</button>':'')
     +'</div></div>';
@@ -635,6 +678,7 @@ function tabFor(){const v=viewOf(route);if(v!=="list"&&v!=="sing")return v;for(l
 function render(fresh){
   const prevView=viewOf(route);route=parse();const v=viewOf(route);
   if(prevView==="sing"&&v!=="sing"&&Player.playing())Player.pause();
+  if(prevView==="sing"&&v!=="sing"&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   document.querySelectorAll("[data-view]").forEach(el=>{const show=el.dataset.view===v;if(show&&el.hidden&&fresh){el.style.animation="none";void el.offsetWidth;el.style.animation=""}el.hidden=!show});
   document.body.classList.toggle("is-sing",v==="sing");
   const tab=tabFor();document.querySelectorAll("[data-tab]").forEach(t=>t.dataset.tab===tab?t.setAttribute("aria-current","page"):t.removeAttribute("aria-current"));
@@ -664,7 +708,9 @@ const skCards=n=>Array.from({length:n},(_,i)=>'<div class="skcard" aria-hidden="
 const skQuick=n=>Array.from({length:n},(_,i)=>'<div class="skqt" aria-hidden="true"><span class="sk sk--art"></span><span class="sk sk--line" style="width:'+(SW[i%7]-14)+'%"></span></div>').join("");
 const reveal=el=>{if(el)motion(el,[{opacity:0},{opacity:1}],{duration:280})};
 const plCard=p=>'<button type="button" class="card" data-go="playlist-'+esc(p.id)+'">'+coverPl(p)+'<span class="card__name">'+esc(p.title)+'</span><span class="card__sub">'+p.count+(p.count===1?" song":" songs")+'</span></button>';
-const signInCard=(title,text)=>'<div class="hero"><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p><div class="hero__row"><button type="button" class="big" data-signin>'+svg(P.google).replace("<svg",'<svg style="fill:#000"')+'Sign in with Google</button>'+(HAS_ID?'':'<a class="big big--ghost" href="?demo" style="text-decoration:none">Try the demo</a>')+'</div></div>';
+const signInCard=(title,text)=>{const back=everSigned()&&!DEMO;
+  if(back){title="Welcome back";text="Google gives Encore an hour at a time. Tap Reconnect to load your playlists again. No password needed."}
+  return '<div class="hero"><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p><div class="hero__row"><button type="button" class="big" data-signin>'+svg(P.google).replace("<svg",'<svg style="fill:#000"')+(back?'Reconnect':'Sign in with Google')+'</button>'+(HAS_ID?'':'<a class="big big--ghost" href="?demo" style="text-decoration:none">Try the demo</a>')+'</div></div>'};
 
 /* ---------- Home ---------- */
 async function renderHome(id){
@@ -775,7 +821,7 @@ async function openLink(text){
     linkHits=[v].concat(linkHits.filter(x=>x.id!==v.id)).slice(0,12);lsSet("encore.links",linkHits);
     renderSearch(0,false);
     const row=document.querySelector('#searchBody [data-row="'+CSS.escape(v.id)+'"]');rise(row,10);
-    toast("Added to From pasted links. Tap it to sing, or ⋯ to save it to a playlist.");
+    toast("Added to From pasted links. Tap it to play, or ⋯ to save it to a playlist.");
   }catch(e){$("searchBody").innerHTML=errBox(e,"view")}
 }
 function renderSearch(id,fresh){
@@ -899,7 +945,9 @@ function makePlayer(){
   setTimeout(()=>{if(Player.state===-1||Player.state===5)$("play").classList.remove("is-buf")},6000);
   const v=Player.want;
   Player.yt=new YT.Player("ytp",{width:"100%",height:"100%",videoId:v?v.id:undefined,
-    playerVars:{controls:0,playsinline:1,rel:0,autoplay:1,origin:location.origin},
+    /* Everything YouTube lets apps switch off: control bar, keyboard shortcuts, fullscreen button,
+       annotations, other channels' suggestions. Its title, logo and paused-screen buttons can't be hidden. */
+    playerVars:{controls:0,disablekb:1,fs:0,iv_load_policy:3,rel:0,playsinline:1,autoplay:1,origin:location.origin},
     events:{
       onReady:e=>{Player.ready=true;$("vidEmpty").hidden=true;e.target.setPlaybackRate(Player.rate);if(Player.want){e.target.playVideo();Player.want=null}else $("play").classList.remove("is-buf")},
       onStateChange:e=>{Player.state=e.data;if(e.data===1)Player.fails=0;$("play").classList.toggle("is-buf",e.data===3||(e.data===-1&&$("play").classList.contains("is-buf")));if(e.data===2||e.data===0||e.data===5)$("play").classList.remove("is-buf");paintPlay();syncPlaying();if(e.data===0)onEnded()},
@@ -992,7 +1040,6 @@ function songSheet(id,listKey){
   const v=findVid(id);if(!v)return;
   const inPl=/^playlist-/.test(listKey||"")&&v.itemId&&(Store.playlists||[]).some(p=>"playlist-"+p.id===listKey);
   openSheet('<div class="sh">'+coverVid(v)+'<div style="min-width:0"><b>'+esc(v.title)+'</b><small>'+esc(v.channel)+'</small></div></div>'
-    +'<button type="button" class="opt" data-sing="'+esc(id)+'" data-list="'+esc(listKey||"")+'">'+svg(P.mic)+'Sing now</button>'
     +'<button type="button" class="opt" data-pick="'+esc(id)+'">'+svg(P.add)+'Add to playlist</button>'
     +(inPl?'<button type="button" class="opt" data-remove="'+esc(id)+'" data-from="'+esc(listKey)+'">'+svg(P.minus)+'Remove from this playlist</button>':'')
     +'<a class="opt" href="https://www.youtube.com/watch?v='+encodeURIComponent(id)+'" target="_blank" rel="noopener">'+svg(P.yt)+'Open in YouTube</a>',v.title+" options");
@@ -1047,7 +1094,6 @@ document.addEventListener("click",async e=>{
       playFrom(key,info.name,items,d.play);return;
     }
     if(d.more){songSheet(d.more,d.list);return}
-    if(d.sing){closeSheet();const v=findVid(d.sing);playFrom("single",v.title,[v],v.id);return}
     if(d.pick){pickSheet(d.pick);return}
     if(d.create!==undefined){const vidId=d.create;nameSheet({title:"New YouTube playlist",label:"Playlist name",cta:"Create",empty:"Give the playlist a name.",value:"Karaoke night",done:async name=>{
       const pl=await createPlaylist(name);if(vidId){const v=findVid(vidId);if(v)await addToPlaylist(pl,v)}else toast("Created "+name+" on YouTube");go("playlist-"+pl.id)}});return}
@@ -1080,6 +1126,25 @@ $("prev").onclick=()=>{if(Player.time()>3||Q.i<=0){Player.seek(0);return}step(-1
 $("next").onclick=()=>{clearTimeout(endT);step(1)};
 $("seek").addEventListener("input",()=>{seeking=true});
 $("seek").addEventListener("change",()=>{seeking=false;Player.seek($("seek").value/1000*Player.dur())});
+/* Big-screen mode follows the phone's orientation (and full screen where the browser allows it). */
+const wideMQ=matchMedia("(orientation: landscape) and (max-height: 540px)");
+function setWide(){
+  const wide=wideMQ.matches||!!document.fullscreenElement;
+  document.body.classList.toggle("wide",wide);
+  $("fullP").setAttribute("d",document.fullscreenElement?"M6 10V8h2V4h2v6zm8-6h2v4h2v2h-4zM4 14h6v6H8v-4H4zm10 0h6v2h-4v4h-2z":"M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z");
+  if(viewOf(route)==="sing")window.scrollTo(0,0);
+}
+if(wideMQ.addEventListener)wideMQ.addEventListener("change",setWide);else wideMQ.addListener(setWide);
+document.addEventListener("fullscreenchange",setWide);
+$("fullBtn").onclick=async()=>{
+  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
+  const el=$("v-sing");
+  /* iPhone Safari has no full-screen or rotation API for web pages, so it gets a tip instead. */
+  if(document.fullscreenEnabled&&el.requestFullscreen){
+    try{await el.requestFullscreen();if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});return}catch(e){}
+  }
+  toast(wideMQ.matches?"You're already in big-screen view.":"Turn your phone sideways for big-screen view. If it doesn't turn, switch off Rotation Lock in Control Center.");
+};
 $("singMore").onclick=()=>{if(Q.cur())songSheet(Q.cur().id,Q.key)};
 $("nowAdd").onclick=()=>{if(Q.cur())pickSheet(Q.cur().id)};
 $("shuffle").onclick=()=>{Q.shuffle=!Q.shuffle;$("shuffle").setAttribute("aria-pressed",String(Q.shuffle));toast(Q.shuffle?"Shuffle on":"Shuffle off")};
@@ -1162,7 +1227,7 @@ const Mock={
 if(DEMO)document.title="Encore karaoke (demo)";
 window.encoreAuthReady=initAuth;
 loadGIS();
-render(false);requestAnimationFrame(tick);netBanner();
+render(false);requestAnimationFrame(tick);netBanner();setWide();
 if(signedIn()&&!DEMO)loadChannel();
 </script>
 </body>

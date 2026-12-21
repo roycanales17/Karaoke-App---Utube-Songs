@@ -21,6 +21,8 @@
 @property --h{syntax:"<number>";inherits:true;initial-value:205}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
+/* No double-tap zoom anywhere in the app; pinch-to-zoom still works. */
+html{touch-action:manipulation}
 html{background:#121212}
 body{background:var(--bg);color:var(--text);font:400 16px/1.45 var(--font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 button,input{font:inherit;color:inherit}
@@ -215,6 +217,7 @@ body.sheet-open .player-host.is-full{z-index:45}
 .bigplay svg{width:32px;height:32px;fill:#000}
 .speed{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:16px var(--gut) 0}
 .speed{flex-direction:column;align-items:center}
+.speed__row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .speed__toggle{display:inline-flex;align-items:center;gap:4px;background:transparent;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.85);font-size:13px;min-height:34px;padding:6px 12px}
 .speed__toggle svg{width:16px;height:16px;fill:currentColor;transition:transform .2s var(--ease)}
 .speed__toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -235,6 +238,9 @@ body.wide .sing__bar{display:none}
 /* Sideways = video only, edge to edge. Turn the phone upright to get the controls back. */
 body.wide .side{display:none!important}
 body.wide .vid-slot{flex:1 1 100%;width:100%;height:100%;min-height:200px;aspect-ratio:auto}
+/* Sideways, the video is pinned to the screen's edges (inside the notch-safe area) by CSS alone,
+   so a measurement taken mid-rotation can't make it larger than the screen. */
+body.wide.is-sing .player-host.is-full{position:fixed!important;top:0!important;bottom:0!important;left:env(safe-area-inset-left,0px)!important;right:env(safe-area-inset-right,0px)!important;width:auto!important;height:auto!important}
 /* Dock: mini player + tabs */
 /* Tab bar pinned to the bottom of the screen. */
 .dock{position:fixed;left:0;bottom:0;width:100%;z-index:20;background:#121212;box-shadow:0 -1px 0 rgba(255,255,255,.06);transition:transform .2s var(--ease)}
@@ -370,7 +376,7 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
     <button type="button" class="bigplay" id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playP" d="M8 5.5v13l11-6.5z"/></svg></button>
     <button type="button" class="iconbtn" id="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l9.5 7L5 19z"/></svg></button>
   </div>
-  <div class="speed" id="speed" role="group" aria-label="Speed"><span>Speed</span></div>
+  <div class="speed" id="speed" role="group" aria-label="Speed and queue"></div>
   <p class="note">Turn your phone sideways for a full-screen video; turn it upright again for these controls. Lyrics are on the video.</p>
   <div class="queue" id="queueBox" hidden><h3>Up next</h3><ul class="list" id="queue"></ul></div>
   </div>
@@ -408,7 +414,7 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
    - Playback uses YouTube's official IFrame player with Encore's own controls.
    - Open with ?demo to try it with sample data and no Google account.
    ============================================================ */
-const VERSION="21 Dec 2026 · 13:25";
+const VERSION="21 Dec 2026 · 13:45";
 const CFG=window.ENCORE_CONFIG||{};
 const HAS_ID=!!CFG.clientId&&!/YOUR_CLIENT_ID/.test(CFG.clientId);
 const DEMO=new URLSearchParams(location.search).has("demo");
@@ -977,17 +983,18 @@ function renderSing(){
   $("v-sing").style.setProperty("--h",v?hashHue(v.title):205);
   if(!v){$("vidEmpty").textContent="Pick a song to start singing.";$("vidEmpty").hidden=false}
   const rest=Q.items.slice(Q.i+1);
-  $("queueBox").hidden=!rest.length;
+  $("queueBox").hidden=!rest.length||!queueOpen;
   $("queue").innerHTML=rest.map(x=>trackRow(x,null,Q.key,"")).join("");
   $("prev").disabled=!v;$("next").disabled=Q.i>=Q.items.length-1;
   paintSpeed();
   paintPlay();
 }
-/* Speed stays tucked away behind one small button until you want it. */
-let speedOpen=false;
+/* Speed and Up next stay tucked away behind small buttons until you want them. */
+let speedOpen=false,queueOpen=false;
 function paintSpeed(){
-  const r=Player.rate;
-  $("speed").innerHTML='<button type="button" class="pill speed__toggle" data-speedtoggle aria-expanded="'+speedOpen+'">Speed · '+(r===1?"Normal":r+"×")+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></button>'
+  const r=Player.rate,left=Q.cur()?Q.items.length-Q.i-1:0,caret='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>';
+  $("speed").innerHTML='<div class="speed__row"><button type="button" class="pill speed__toggle" data-speedtoggle aria-expanded="'+speedOpen+'">Speed · '+(r===1?"Normal":r+"×")+caret+'</button>'
+    +(left?'<button type="button" class="pill speed__toggle" data-queuetoggle aria-expanded="'+queueOpen+'" aria-controls="queueBox">Up next · '+left+caret+'</button>':'')+'</div>'
     +(speedOpen?'<div class="speed__opts" role="group" aria-label="Choose a speed">'+[.75,.9,1,1.1,1.25].map(x=>'<button type="button" class="pill" data-rate="'+x+'" aria-pressed="'+(r===x)+'">'+(x===1?"Normal":x+"×")+'</button>').join("")+'</div>':"");
   if(speedOpen)rise($("speed").querySelector(".speed__opts"),-6,{duration:220});
 }
@@ -1012,6 +1019,9 @@ function placePlayer(){
   lastMode=mode;
 }
 addEventListener("resize",()=>requestAnimationFrame(placePlayer));
+/* Phones report the new size a moment after rotating, so measure again once it has settled. */
+addEventListener("orientationchange",()=>[60,300,700].forEach(ms=>setTimeout(placePlayer,ms)));
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>requestAnimationFrame(placePlayer));
 function paintPlay(){
   const on=Player.playing(),ic=on?P.pause:P.play;
   placePlayer();
@@ -1165,6 +1175,7 @@ document.addEventListener("click",async e=>{
     if(d.showall){if(d.showall==="search"){showAllSearch=true;paintHits(false)}else{showAllKeys.add(d.showall);render(false)}return}
     if(d.lib){libFilter=d.lib;renderLibrary(++renderId);return}
     if(d.speedtoggle!==undefined){speedOpen=!speedOpen;paintSpeed();return}
+    if(d.queuetoggle!==undefined){queueOpen=!queueOpen;renderSing();if(queueOpen){rise($("queueBox"),8,{duration:260});$("queueBox").scrollIntoView({behavior:calm.matches?"auto":"smooth",block:"nearest"})}return}
     if(d.rate){Player.setRate(+d.rate);speedOpen=false;paintSpeed();return}
   }catch(err){fail(err)}
 });

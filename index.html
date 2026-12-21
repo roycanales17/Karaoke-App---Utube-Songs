@@ -20,17 +20,14 @@
   --ease:cubic-bezier(.3,0,.4,1);--font:"Figtree","Helvetica Neue",Helvetica,Arial,sans-serif;--gut:16px;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 @property --h{syntax:"<number>";inherits:true;initial-value:205}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden}
+html,body{margin:0;min-height:100%}
 html{background:#121212}
 body{background:var(--bg);color:var(--text);font:400 16px/1.45 var(--font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-body{position:fixed;top:0;left:0;right:0;bottom:0;height:var(--app-h,auto);display:flex;flex-direction:column}
-/* Only this area scrolls. The tab bar below it is part of the layout, so it can't scroll away, bounce or drift. */
-.app{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:24px}
-.app>*{max-width:760px;margin-left:auto;margin-right:auto}
+.app{max-width:760px;margin:0 auto;padding-bottom:calc(150px + var(--sb))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Covers: a YouTube thumbnail when there is one, a gradient with an icon or initials when not */
@@ -181,7 +178,7 @@ body{position:fixed;top:0;left:0;right:0;bottom:0;height:var(--app-h,auto);displ
 .acct b{color:var(--text)}
 
 /* Sing view */
-.sing{--h:205;min-height:100%;padding:calc(6px + var(--st)) 0 24px;background:linear-gradient(180deg,hsl(var(--h) 45% 26%) 0%,hsl(var(--h) 40% 14%) 55%,var(--bg) 100%);transition:--h .7s var(--ease)}
+.sing{--h:205;min-height:100vh;min-height:100dvh;padding:calc(6px + var(--st)) 0 24px;background:linear-gradient(180deg,hsl(var(--h) 45% 26%) 0%,hsl(var(--h) 40% 14%) 55%,var(--bg) 100%);transition:--h .7s var(--ease)}
 .sing__bar{display:flex;align-items:center;gap:6px;padding:0 6px;min-height:52px}
 .sing__bar .iconbtn{color:#fff}
 .from{flex:1;text-align:center;min-width:0}
@@ -215,7 +212,8 @@ body{position:fixed;top:0;left:0;right:0;bottom:0;height:var(--app-h,auto);displ
 .queue h3{margin:0 0 4px;padding:0 var(--gut);font-size:17px;font-weight:800}
 
 /* Dock: mini player + tabs */
-.dock{position:relative;flex:none;z-index:20;background:#121212;box-shadow:0 -1px 0 rgba(255,255,255,.06);transition:transform .2s var(--ease)}
+/* Tab bar pinned to the bottom of the screen. */
+.dock{position:fixed;left:0;bottom:0;width:100%;z-index:20;background:#121212;box-shadow:0 -1px 0 rgba(255,255,255,.06);transition:transform .2s var(--ease)}
 .dock .mini{margin-top:8px}
 .dock>*{pointer-events:auto}
 .mini{--h:205;position:relative;max-width:744px;margin:0 auto 6px;width:calc(100% - 16px);display:flex;align-items:center;gap:10px;padding:8px 6px 8px 8px;border-radius:8px;background:hsl(var(--h) 35% 22%);box-shadow:0 8px 24px rgba(0,0,0,.5);overflow:hidden;cursor:pointer;transition:--h .6s var(--ease),transform .2s var(--ease)}
@@ -365,15 +363,6 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
 
 <script>
 "use strict";
-/* Opened from the iPhone home screen, iOS can report a viewport shorter than the screen by about
-   the status bar, leaving a gap under the tab bar. In that mode, size the app to the real screen. */
-(function fitHomeScreen(){
-  if(!navigator.standalone)return;
-  const set=()=>{const portrait=matchMedia("(orientation: portrait)").matches;
-    const h=portrait?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
-    document.documentElement.style.setProperty("--app-h",Math.max(h,window.innerHeight)+"px")};
-  set();addEventListener("resize",set);addEventListener("orientationchange",()=>setTimeout(set,350));
-})();
 let P_ALERT="";
 /* ============================================================
    Encore, YouTube edition
@@ -649,7 +638,7 @@ function render(fresh){
   document.querySelectorAll("[data-view]").forEach(el=>{const show=el.dataset.view===v;if(show&&el.hidden&&fresh){el.style.animation="none";void el.offsetWidth;el.style.animation=""}el.hidden=!show});
   document.body.classList.toggle("is-sing",v==="sing");
   const tab=tabFor();document.querySelectorAll("[data-tab]").forEach(t=>t.dataset.tab===tab?t.setAttribute("aria-current","page"):t.removeAttribute("aria-current"));
-  if(fresh){const sc=document.querySelector(".app");if(sc)sc.scrollTop=0}
+  if(fresh)window.scrollTo(0,0);
   const id=++renderId;
   if(v==="home")renderHome(id);
   if(v==="search")renderSearch(id,fresh);

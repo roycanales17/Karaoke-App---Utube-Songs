@@ -232,15 +232,18 @@ body.sheet-open .player-host.is-full{z-index:45}
 .now .iconbtn{margin-left:0}
 .now>div{flex:1}
 body.wide.is-sing .dock{display:none}
+/* Nothing may cover the full-screen video: messages and the offline bar wait until the phone is upright. */
+body.wide.is-sing .toast,body.wide.is-sing .offline{display:none}
 body.wide.is-sing .app{padding-bottom:0;max-width:none}
-body.wide .sing{display:flex;height:100vh;height:100dvh;min-height:0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:#000;overflow:hidden}
+body.wide .sing{display:flex;height:100vh;height:100dvh;min-height:0;padding:0;background:#000;overflow:hidden}
 body.wide .sing__bar{display:none}
 /* Sideways = video only, edge to edge. Turn the phone upright to get the controls back. */
 body.wide .side{display:none!important}
 body.wide .vid-slot{flex:1 1 100%;width:100%;height:100%;min-height:200px;aspect-ratio:auto}
-/* Sideways, the video is pinned to the screen's edges (inside the notch-safe area) by CSS alone,
-   so a measurement taken mid-rotation can't make it larger than the screen. */
-body.wide.is-sing .player-host.is-full{position:fixed!important;top:0!important;bottom:0!important;left:env(safe-area-inset-left,0px)!important;right:env(safe-area-inset-right,0px)!important;width:auto!important;height:auto!important}
+/* Sideways, the video is pinned to the screen's edges by CSS alone, so a measurement taken
+   mid-rotation can't make it larger than the screen. It uses the full width and stays centred:
+   a 16:9 video already leaves black bars at both sides of an iPhone, and the notch sits in them. */
+body.wide.is-sing .player-host.is-full{position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:0!important;width:auto!important;height:auto!important}
 /* Dock: mini player + tabs */
 /* Tab bar pinned to the bottom of the screen. */
 .dock{position:fixed;left:0;bottom:0;width:100%;z-index:20;background:#121212;box-shadow:0 -1px 0 rgba(255,255,255,.06);transition:transform .2s var(--ease)}
@@ -414,7 +417,7 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
    - Playback uses YouTube's official IFrame player with Encore's own controls.
    - Open with ?demo to try it with sample data and no Google account.
    ============================================================ */
-const VERSION="21 Dec 2026 · 13:45";
+const VERSION="21 Dec 2026 · 14:20";
 const CFG=window.ENCORE_CONFIG||{};
 const HAS_ID=!!CFG.clientId&&!/YOUR_CLIENT_ID/.test(CFG.clientId);
 const DEMO=new URLSearchParams(location.search).has("demo");
@@ -690,6 +693,8 @@ addEventListener("hashchange",()=>{if(!backing&&route!==parse())trail.push(route
 const viewOf=r=>["home","search","library","sing"].includes(r)?r:"list";
 function tabFor(){const v=viewOf(route);if(v!=="list"&&v!=="sing")return v;for(let i=trail.length-1;i>=0;i--){const t=viewOf(trail[i]);if(t!=="list"&&t!=="sing")return t}return "home"}
 function render(fresh){
+  /* The player screen with nothing queued (e.g. reopening the app on its old #sing address) goes to Home instead. */
+  if(viewOf(parse())==="sing"&&!Q.cur())history.replaceState(null,"","#home");
   const prevView=viewOf(route);route=parse();const v=viewOf(route);
   document.querySelectorAll("[data-view]").forEach(el=>{const show=el.dataset.view===v;if(show&&el.hidden&&fresh){el.style.animation="none";void el.offsetWidth;el.style.animation=""}el.hidden=!show});
   document.body.classList.toggle("is-sing",v==="sing");

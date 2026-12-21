@@ -888,7 +888,9 @@ const Q={key:null,name:"",items:[],i:-1,shuffle:false,
   set(key,name,items,startId){
     let list=items.slice();
     if(this.shuffle){const first=startId?list.filter(v=>v.id===startId):[];const rest=list.filter(v=>v.id!==startId);for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}list=first.concat(rest)}
-    this.key=key;this.name=name;this.items=list;this.i=Math.max(0,startId?list.findIndex(v=>v.id===startId):0);
+    /* Start at the tapped song and continue from the top after the last one, so Up next always holds the rest of the list. */
+    else{const at=startId?list.findIndex(v=>v.id===startId):0;if(at>0)list=list.slice(at).concat(list.slice(0,at))}
+    this.key=key;this.name=name;this.items=list;this.i=0;
   }};
 function playFrom(key,name,items,startId){
   if(!items.length)return;
@@ -1128,9 +1130,10 @@ document.addEventListener("click",async e=>{
     if(d.signout!==undefined){signOut();return}
     if(d.play){
       const key=d.list;
-      /* A song in the queue that's already playing (Up next, or the same list again): jump to it and keep the queue's order. */
+      /* Tapping a song in Up next jumps to it and keeps the queue's order. Tapping the song that's
+         already playing just opens the player. Anywhere else, the list starts again from that song. */
       const at=Q.key===key?Q.items.findIndex(v=>v.id===d.play):-1;
-      if(at>=0){if(at!==Q.i){Q.i=at;startCurrent()}if(viewOf(route)!=="sing")go("sing");return}
+      if(at>=0&&(at===Q.i||t.closest("#queue"))){if(at!==Q.i){Q.i=at;startCurrent()}if(viewOf(route)!=="sing")go("sing");return}
       if(key==="recent"){playFrom("recent","Recently sung",recent,d.play);return}
       if(key==="search"){playFrom("search","Search: "+lastQuery,lastHits,d.play);return}
       if(key==="links"){playFrom("links","Pasted links",linkHits,d.play);return}

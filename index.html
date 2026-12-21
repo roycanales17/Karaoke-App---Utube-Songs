@@ -408,6 +408,7 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
    - Playback uses YouTube's official IFrame player with Encore's own controls.
    - Open with ?demo to try it with sample data and no Google account.
    ============================================================ */
+const VERSION="21 Dec 2026 · 13:25";
 const CFG=window.ENCORE_CONFIG||{};
 const HAS_ID=!!CFG.clientId&&!/YOUR_CLIENT_ID/.test(CFG.clientId);
 const DEMO=new URLSearchParams(location.search).has("demo");
@@ -866,7 +867,7 @@ async function renderLibrary(id){
   $("libChips").innerHTML=[["playlists","Playlists"],["artists","Artists"]].map(f=>'<button type="button" class="pill" data-lib="'+f[0]+'" aria-pressed="'+(libFilter===f[0])+'">'+f[1]+'</button>').join("");
   const body=$("libBody");
   const acct=()=>'<div class="acct"><p>'+(DEMO?"<b>Demo mode.</b> Sample data, nothing is saved to YouTube.":signedIn()?"Signed in to YouTube"+(Store.channel?" as <b>"+esc(Store.channel)+"</b>":"")+". Playlists you make here are private on your channel.":HAS_ID?"Not signed in.":"<b>Setup needed.</b> Add your Google client ID to config.js (see the setup guide).")+'</p>'
-    +(DEMO?'<a class="big big--ghost" href="./" style="text-decoration:none">Leave demo</a>':signedIn()?'<button type="button" class="big big--ghost" data-signout>Sign out</button>':'<button type="button" class="big" data-signin>Sign in</button>')+'</div>';
+    +(DEMO?'<a class="big big--ghost" href="./" style="text-decoration:none">Leave demo</a>':signedIn()?'<button type="button" class="big big--ghost" data-signout>Sign out</button>':'<button type="button" class="big" data-signin>Sign in</button>')+'</div><p class="muted" style="padding:14px var(--gut) 0;font-size:12px">Encore version '+VERSION+'</p>';
   if(libFilter==="artists"){
     body.innerHTML='<button type="button" class="row" data-addartist><span class="cv cv--round" style="background:var(--raised);box-shadow:none">'+svg(P.plus).replace("<svg",'<svg style="fill:var(--text2)"')+'</span><span><b>Add artist</b><small>Follow a singer or band</small></span></button>'
       +artists.map(a=>'<button type="button" class="row" data-go="artist-'+esc(slug(a))+'">'+coverArtist(a)+'<span><b>'+esc(a)+'</b><small>Artist</small></span></button>').join("")+acct();
@@ -892,13 +893,15 @@ const Q={key:null,name:"",items:[],i:-1,shuffle:false,
     else{const at=startId?list.findIndex(v=>v.id===startId):0;if(at>0)list=list.slice(at).concat(list.slice(0,at))}
     this.key=key;this.name=name;this.items=list;this.i=0;
   }};
+let endT=0;
 function playFrom(key,name,items,startId){
   if(!items.length)return;
   Q.set(key,name,items,startId);
   go("sing");
   startCurrent();
 }
-function startCurrent(){const v=Q.cur();if(!v)return;addRecent(v);Player.load(v);renderSing();syncPlaying()}
+/* Starting any song cancels a pending automatic move to the next one (after a song ends or fails). */
+function startCurrent(){clearTimeout(endT);const v=Q.cur();if(!v)return;addRecent(v);Player.load(v);renderSing();syncPlaying()}
 function step(d){const n=Q.i+d;if(n<0||n>=Q.items.length)return false;Q.i=n;startCurrent();return true}
 
 /* ---------- Player: YouTube IFrame API with Encore's own controls ---------- */
@@ -944,7 +947,7 @@ function onPlayerError(code){
   const msg=YTERR[code]||"YouTube couldn't play this video.";
   /* Stop after three failures in a row, so a bad connection can't skip through the whole playlist. */
   if(Player.fails>=3){Player.fails=0;stay(msg+" Several songs in a row didn't play, so Encore stopped skipping.","OK",clearStay);paintPlay();return}
-  if(Q.i<Q.items.length-1){toast(msg+" Skipping to the next song.");setTimeout(()=>step(1),1500)}
+  if(Q.i<Q.items.length-1){toast(msg+" Skipping to the next song.");endT=setTimeout(()=>step(1),1500)}
   else{toast(msg);paintPlay()}
 }
 function makePlayer(){
@@ -961,7 +964,6 @@ function makePlayer(){
       onError:e=>onPlayerError(e.data)
     }});
 }
-let endT=0;
 function onEnded(){clearTimeout(endT);if(Q.i<Q.items.length-1){toast("Next up: "+Q.items[Q.i+1].title);endT=setTimeout(()=>{if(Q.cur())step(1)},2500)}}
 function demoTick(){if(DEMO&&Player.demo.on){Player.demo.t+=.25;if(Player.demo.t>=Player.demo.d){Player.demo.on=false;Player.demo.t=Player.demo.d;paintPlay();onEnded()}}}
 setInterval(demoTick,250);

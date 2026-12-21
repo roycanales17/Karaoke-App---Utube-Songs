@@ -184,7 +184,17 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 .from{flex:1;text-align:center;min-width:0}
 .from small{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7)}
 .from b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vid{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;background:#000;overflow:hidden}
+.vid-slot{width:100%;aspect-ratio:16/9;min-height:200px;background:#000}
+.vid{background:#000;overflow:hidden}
+/* The player host: hidden off-screen when idle, over the slot on the player screen, docked when minimized.
+   YouTube requires a playing video to be visible and at least 200px tall, so the docked size is 200px. */
+.player-host{position:fixed;left:-10000px;top:0;width:320px;height:200px;visibility:hidden;z-index:15}
+.player-host.is-full,.player-host.is-mini{visibility:visible}
+.player-host.is-mini{z-index:19;border-radius:10px 10px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.45)}
+body.vidmini .app{padding-bottom:calc(370px + var(--sb))}
+body.vidmini .toast{bottom:auto;top:calc(14px + var(--st))}
+body.sheet-open .player-host.is-mini{top:calc(8px + var(--st))!important;bottom:auto!important;z-index:45}
+body.sheet-open .player-host.is-full{z-index:45}
 .vid iframe,.vid>div{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vid__empty{display:grid;place-items:center;text-align:center;padding:20px;color:var(--text2);font-size:14px}
 .demo{display:grid;place-items:center;align-content:center;gap:10px;text-align:center;padding:16px;background:radial-gradient(80% 80% at 50% 30%,#2b4a7a,#0b1022)}
@@ -204,7 +214,11 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 .bigplay:active{transform:scale(.94)}
 .bigplay svg{width:32px;height:32px;fill:#000}
 .speed{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:16px var(--gut) 0}
-.speed span{font-size:13px;font-weight:700;color:var(--text2);margin-right:4px}
+.speed{flex-direction:column;align-items:center}
+.speed__toggle{display:inline-flex;align-items:center;gap:4px;background:transparent;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.85);font-size:13px;min-height:34px;padding:6px 12px}
+.speed__toggle svg{width:16px;height:16px;fill:currentColor;transition:transform .2s var(--ease)}
+.speed__toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.speed__opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .speed .pill{min-width:0;padding:8px 12px;font-size:13.5px}
 .speed .pill[aria-pressed="true"]{background:#fff;color:#000}
 .note{margin:0;padding:14px var(--gut) 0;color:var(--text2);font-size:12px;text-align:center}
@@ -212,37 +226,25 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 .queue h3{margin:0 0 4px;padding:0 var(--gut);font-size:17px;font-weight:800}
 
 /* Big screen: phone turned sideways, or full screen. Video fills the height; controls sit beside it, never on it. */
-.side__close{display:none!important}
 .now .iconbtn{margin-left:0}
 .now>div{flex:1}
 body.wide.is-sing .dock{display:none}
 body.wide.is-sing .app{padding-bottom:0;max-width:none}
 body.wide .sing{display:flex;height:100vh;height:100dvh;min-height:0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:#000;overflow:hidden}
 body.wide .sing__bar{display:none}
-body.wide .vid{flex:1;height:100%;min-height:200px;aspect-ratio:auto}
-body.wide .side{width:232px;flex:none;height:100%;overflow-y:auto;background:linear-gradient(180deg,hsl(var(--h) 40% 20%),#121212 80%);padding:6px 0 calc(10px + var(--sb));display:flex;flex-direction:column}
-body.wide .side__close{display:grid!important;color:#fff;margin-left:4px}
-body.wide .now{padding:0 8px 0 14px;gap:4px}
-body.wide .now h2{font-size:15px;-webkit-line-clamp:3}
-body.wide .now small{font-size:12px}
-body.wide .seekrow{padding:6px 12px 0;gap:6px}
-body.wide .ctl{gap:4px;padding:0 6px}
-body.wide .ctl .iconbtn{width:44px;height:44px}
-body.wide .ctl .iconbtn svg{width:26px;height:26px}
-body.wide .bigplay{width:58px;height:58px}
-body.wide .bigplay svg{width:26px;height:26px}
-body.wide .speed{padding:10px 8px 0;gap:4px}
-body.wide .speed span{display:none}
-body.wide .speed .pill{padding:6px 9px;font-size:12px;min-height:30px}
-body.wide .note,body.wide .queue{display:none}
-#v-sing:fullscreen{width:100%;height:100%}
 /* Sideways = video only, edge to edge. Turn the phone upright to get the controls back. */
 body.wide .side{display:none!important}
-body.wide .vid{width:100%;flex:1 1 100%}
+body.wide .vid-slot{flex:1 1 100%;width:100%;height:100%;min-height:200px;aspect-ratio:auto}
 /* Dock: mini player + tabs */
 /* Tab bar pinned to the bottom of the screen. */
 .dock{position:fixed;left:0;bottom:0;width:100%;z-index:20;background:#121212;box-shadow:0 -1px 0 rgba(255,255,255,.06);transition:transform .2s var(--ease)}
-.dock .mini{margin-top:8px}
+/* Mini bar, with a Close action revealed by swiping it left */
+.mini-wrap{position:relative;max-width:744px;margin:8px auto 6px;width:calc(100% - 16px);border-radius:8px;overflow:hidden;background:#e5484d}
+.mini__close{position:absolute;right:0;top:0;bottom:0;width:88px;color:#fff;font-weight:800;font-size:14px}
+.mini-wrap .mini{margin:0;width:100%;max-width:none;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .25s var(--ease),--h .6s var(--ease)}
+.mini-wrap .mini.is-drag{transition:none}
+body.vidmini .mini-wrap{margin-top:0;border-radius:0 0 8px 8px}
+body.vidmini .mini-wrap .mini{border-radius:0}
 .dock>*{pointer-events:auto}
 .mini{--h:205;position:relative;max-width:744px;margin:0 auto 6px;width:calc(100% - 16px);display:flex;align-items:center;gap:10px;padding:8px 6px 8px 8px;border-radius:8px;background:hsl(var(--h) 35% 22%);box-shadow:0 8px 24px rgba(0,0,0,.5);overflow:hidden;cursor:pointer;transition:--h .6s var(--ease),transform .2s var(--ease)}
 .mini:active{transform:scale(.985)}
@@ -352,12 +354,10 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
     <div class="from"><small>Playing from</small><b id="fromName">Encore</b></div>
     <button type="button" class="iconbtn" id="singMore" aria-label="Song options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
-  <div class="vid" id="vid"><div class="vid__empty" id="vidEmpty">Pick a song to start singing.</div><div id="ytp"></div></div>
+  <div class="vid-slot" id="vidSlot" aria-hidden="true"></div>
   <div class="side">
-  <button type="button" class="iconbtn side__close" data-back aria-label="Close player"><svg viewBox="0 0 24 24"><path d="M4.6 8.6 12 16l7.4-7.4 1.4 1.4L12 18.8 3.2 10z"/></svg></button>
   <div class="now">
     <div style="min-width:0"><h2 id="nowTitle">Nothing playing</h2><small id="nowBy"></small></div>
-    <button type="button" class="iconbtn" id="fullBtn" aria-label="Full screen"><svg viewBox="0 0 24 24"><path id="fullP" d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
     <button type="button" class="iconbtn" id="nowAdd" aria-label="Add to playlist"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm1 3v4h4v2h-4v4h-2v-4H7v-2h4V7z"/></svg></button>
   </div>
   <div class="seekrow">
@@ -377,12 +377,18 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
 </section>
 </div>
 
+<!-- One YouTube player for the whole app. It sits over the player screen's video slot,
+     or docks above the mini bar while a song plays elsewhere in the app. -->
+<div class="vid player-host" id="vid"><div class="vid__empty" id="vidEmpty">Pick a song to start singing.</div><div id="ytp"></div></div>
 <div class="dock">
-  <div class="mini" id="mini" hidden role="button" tabindex="0" aria-label="Open the player">
+  <div class="mini-wrap" id="miniWrap" hidden>
+  <button type="button" class="mini__close" id="miniClose" tabindex="-1">Close</button>
+  <div class="mini" id="mini" role="button" tabindex="0" aria-label="Open the player. Swipe left to close.">
     <span id="miniArt"></span>
     <span class="mini__t"><b id="miniTitle"></b><small id="miniBy"></small></span>
     <button type="button" class="iconbtn" id="miniPlay" aria-label="Resume in player"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
     <span class="mini__bar"><i id="miniFill"></i></span>
+  </div>
   </div>
   <nav class="tabs" aria-label="Main">
     <button type="button" class="tab" data-go="home" data-tab="home"><svg viewBox="0 0 24 24"><path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg>Home</button>
@@ -395,7 +401,6 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
 
 <script>
 "use strict";
-let P_ALERT="";
 /* ============================================================
    Encore, YouTube edition
    - Your YouTube playlists are the library (read and write).
@@ -499,7 +504,6 @@ const ERR={
 const asErr=e=>{if(e instanceof ApiError)return e;console.error(e);return new ApiError("unknown")};
 const errTitle=e=>(ERR[e.kind]||ERR.unknown)[0];
 const errText=e=>e.kind==="bad"&&e.message&&e.message!=="bad"?e.message:(ERR[e.kind]||ERR.unknown)[1];
-P_ALERT="M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z";
 
 /* ---------- YouTube Data API: timeouts, retries for reads, friendly errors ---------- */
 async function api(path,params,method,body){
@@ -549,7 +553,7 @@ function fail(e){
 function errBox(e,retry){
   e=asErr(e);
   const auth=e.kind==="auth"||e.kind==="scope";
-  return '<div class="errbox'+(e.kind==="quota"?" errbox--quota":"")+'" role="alert">'+svg(P_ALERT)+'<b>'+esc(errTitle(e))+'</b><p>'+esc(errText(e))+'</p><div class="row2">'
+  return '<div class="errbox'+(e.kind==="quota"?" errbox--quota":"")+'" role="alert">'+svg(P.alert)+'<b>'+esc(errTitle(e))+'</b><p>'+esc(errText(e))+'</p><div class="row2">'
     +(auth?'<button type="button" class="big" data-signin'+(e.kind==="scope"?' data-consent':'')+'>'+(e.kind==="scope"?"Allow access":"Reconnect")+'</button>':'')
     +(!auth&&!["quota","notfound","forbidden","bad","noembed"].includes(e.kind)&&retry?'<button type="button" class="big big--ghost" data-retry="'+esc(retry)+'">Try again</button>':'')
     +(e.kind==="notfound"||e.kind==="forbidden"?'<button type="button" class="big big--ghost" data-go="library">Go to Your Library</button>':'')+(e.kind==="noembed"||e.kind==="bad"?'<button type="button" class="big big--ghost" data-go="search">Back to Search</button>':'')
@@ -586,7 +590,6 @@ async function loadItems(plId,force){
   }while(page&&n<6);
   Store.items[plId]=out;return out;
 }
-/* Searches cost the most quota, so each one is kept on this device for a week. */
 /* ---------- Search filters ----------
    Music only: YouTube's Music category (id 10), applied inside the search itself.
    Karaoke only: after each search, one videos.list call (1 unit for all 25 results) reads every
@@ -600,6 +603,7 @@ function applyFilters(items,kara){
   const out=items.filter(v=>{const okLen=!v.secs||(v.secs>=60&&v.secs<=15*60);const ok=okLen&&(!kara||v.kara!==false);if(!ok)hidden++;return ok});
   return{out,hidden};
 }
+/* Searches cost the most quota, so each one is kept on this device for a week. */
 async function searchYT(q,force,music){
   if(music==null)music=Filt.music;
   const key="encore.q."+(music?"m:":"")+q.toLowerCase().trim(),hit=lsGet(key,null);
@@ -654,7 +658,7 @@ const saveArtists=()=>lsSet("encore.artists",artists);
 function addRecent(v){recent=[v].concat(recent.filter(x=>x.id!==v.id)).slice(0,12);lsSet("encore.recent",recent)}
 
 /* ---------- Icons and covers ---------- */
-const P={play:"M8 5.5v13l11-6.5z",pause:"M7 5h3.5v14H7zm6.5 0H17v14h-3.5z",
+const P={alert:"M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z",play:"M8 5.5v13l11-6.5z",pause:"M7 5h3.5v14H7zm6.5 0H17v14h-3.5z",
  mic:"M12 2a4 4 0 0 1 4 4v5a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4zm7 9a7 7 0 0 1-6 6.93V21h3v2H8v-2h3v-3.07A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0z",
  plus:"M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z",add:"M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm1 3v4h4v2h-4v4h-2v-4H7v-2h4V7z",
  minus:"M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM7 11h10v2H7z",
@@ -680,8 +684,6 @@ const viewOf=r=>["home","search","library","sing"].includes(r)?r:"list";
 function tabFor(){const v=viewOf(route);if(v!=="list"&&v!=="sing")return v;for(let i=trail.length-1;i>=0;i--){const t=viewOf(trail[i]);if(t!=="list"&&t!=="sing")return t}return "home"}
 function render(fresh){
   const prevView=viewOf(route);route=parse();const v=viewOf(route);
-  if(prevView==="sing"&&v!=="sing"&&Player.playing())Player.pause();
-  if(prevView==="sing"&&v!=="sing"&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   document.querySelectorAll("[data-view]").forEach(el=>{const show=el.dataset.view===v;if(show&&el.hidden&&fresh){el.style.animation="none";void el.offsetWidth;el.style.animation=""}el.hidden=!show});
   document.body.classList.toggle("is-sing",v==="sing");
   const tab=tabFor();document.querySelectorAll("[data-tab]").forEach(t=>t.dataset.tab===tab?t.setAttribute("aria-current","page"):t.removeAttribute("aria-current"));
@@ -692,7 +694,7 @@ function render(fresh){
   if(v==="library")renderLibrary(id);
   if(v==="list")renderList(id,fresh);
   if(v==="sing")renderSing();
-  paintMini();
+  paintMini();placePlayer();requestAnimationFrame(placePlayer);setTimeout(placePlayer,350);
 }
 const refresh=()=>render(false);
 
@@ -709,7 +711,6 @@ const skLabel=t=>'<p class="sr" role="status">'+esc(t||"Loading")+'</p>';
 const skTracks=(n,num,lib)=>skLabel("Loading songs")+Array.from({length:n},(_,i)=>'<div class="skrow'+(lib?' skrow--lib':'')+'" aria-hidden="true">'+(num?'<span class="sk sk--line" style="width:12px;height:12px"></span>':'')+'<span class="sk sk--art"></span><span class="sktxt"><span class="sk sk--line" style="width:'+SW[i%7]+'%"></span><span class="sk sk--line" style="width:'+(SW[(i+3)%7]-28)+'%;height:10px"></span></span></div>').join("");
 const skCards=n=>Array.from({length:n},(_,i)=>'<div class="skcard" aria-hidden="true"><span class="sk sk--art"></span><span class="sk sk--line" style="width:'+SW[i%7]+'%"></span><span class="sk sk--line" style="width:'+(SW[(i+2)%7]-24)+'%;height:10px"></span></div>').join("");
 const skQuick=n=>Array.from({length:n},(_,i)=>'<div class="skqt" aria-hidden="true"><span class="sk sk--art"></span><span class="sk sk--line" style="width:'+(SW[i%7]-14)+'%"></span></div>').join("");
-const reveal=el=>{if(el)motion(el,[{opacity:0},{opacity:1}],{duration:280})};
 const plCard=p=>'<button type="button" class="card" data-go="playlist-'+esc(p.id)+'">'+coverPl(p)+'<span class="card__name">'+esc(p.title)+'</span><span class="card__sub">'+p.count+(p.count===1?" song":" songs")+'</span></button>';
 const signInCard=(title,text)=>{const back=everSigned()&&!DEMO;
   if(back){title="Welcome back";text="Google gives Encore an hour at a time. Tap Reconnect to load your playlists again. No password needed."}
@@ -899,12 +900,13 @@ function startCurrent(){const v=Q.cur();if(!v)return;addRecent(v);Player.load(v)
 function step(d){const n=Q.i+d;if(n<0||n>=Q.items.length)return false;Q.i=n;startCurrent();return true}
 
 /* ---------- Player: YouTube IFrame API with Encore's own controls ---------- */
-const Player={yt:null,ready:false,want:null,state:-1,rate:1,demoT:0,demo:{t:0,d:0,on:false},
+const Player={yt:null,ready:false,want:null,state:-1,rate:1,demo:{t:0,d:0,on:false},
   playing(){return DEMO?this.demo.on:this.state===1||this.state===3},
   time(){return DEMO?this.demo.t:(this.yt&&this.yt.getCurrentTime?this.yt.getCurrentTime():0)||0},
   dur(){return DEMO?this.demo.d:(this.yt&&this.yt.getDuration?this.yt.getDuration():0)||0},
-  fails:0,
+  fails:0,loading:false,
   load(v){
+    this.loading=true;placePlayer();
     $("vidEmpty").hidden=!!this.ready||DEMO;
     if(!this.ready&&!DEMO)$("vidEmpty").innerHTML='<span class="sk sk--vid" aria-hidden="true"></span>'+skLabel("Loading the YouTube player");
     if(!DEMO)$("play").classList.add("is-buf");
@@ -935,7 +937,7 @@ function ytFailed(){
 }
 const YTERR={2:"This video link is broken.",5:"This phone's browser couldn't play this video.",100:"This video was removed or made private.",101:"The owner doesn't allow this video outside YouTube.",150:"The owner doesn't allow this video outside YouTube."};
 function onPlayerError(code){
-  $("play").classList.remove("is-buf");
+  $("play").classList.remove("is-buf");Player.loading=false;
   Player.fails++;
   const msg=YTERR[code]||"YouTube couldn't play this video.";
   /* Stop after three failures in a row, so a bad connection can't skip through the whole playlist. */
@@ -953,12 +955,12 @@ function makePlayer(){
     playerVars:{controls:0,disablekb:1,fs:0,iv_load_policy:3,rel:0,playsinline:1,autoplay:1,origin:location.origin},
     events:{
       onReady:e=>{Player.ready=true;$("vidEmpty").hidden=true;e.target.setPlaybackRate(Player.rate);if(Player.want){e.target.playVideo();Player.want=null}else $("play").classList.remove("is-buf")},
-      onStateChange:e=>{Player.state=e.data;if(e.data===1)Player.fails=0;$("play").classList.toggle("is-buf",e.data===3||(e.data===-1&&$("play").classList.contains("is-buf")));if(e.data===2||e.data===0||e.data===5)$("play").classList.remove("is-buf");paintPlay();syncPlaying();if(e.data===0)onEnded()},
+      onStateChange:e=>{Player.state=e.data;if([0,1,2,5].includes(e.data))Player.loading=false;if(e.data===1)Player.fails=0;$("play").classList.toggle("is-buf",e.data===3||(e.data===-1&&$("play").classList.contains("is-buf")));if(e.data===2||e.data===0||e.data===5)$("play").classList.remove("is-buf");paintPlay();syncPlaying();if(e.data===0)onEnded()},
       onError:e=>onPlayerError(e.data)
     }});
 }
 let endT=0;
-function onEnded(){clearTimeout(endT);if(Q.i<Q.items.length-1){toast("Next up: "+Q.items[Q.i+1].title);endT=setTimeout(()=>{if(viewOf(route)==="sing")step(1)},2500)}}
+function onEnded(){clearTimeout(endT);if(Q.i<Q.items.length-1){toast("Next up: "+Q.items[Q.i+1].title);endT=setTimeout(()=>{if(Q.cur())step(1)},2500)}}
 function demoTick(){if(DEMO&&Player.demo.on){Player.demo.t+=.25;if(Player.demo.t>=Player.demo.d){Player.demo.on=false;Player.demo.t=Player.demo.d;paintPlay();onEnded()}}}
 setInterval(demoTick,250);
 
@@ -969,16 +971,46 @@ function renderSing(){
   $("fromName").textContent=Q.name||"Encore";
   $("nowTitle").textContent=v?v.title:"Nothing playing";$("nowBy").textContent=v?v.channel:"";
   $("v-sing").style.setProperty("--h",v?hashHue(v.title):205);
-  $("vidEmpty").hidden=!!v;
+  if(!v){$("vidEmpty").textContent="Pick a song to start singing.";$("vidEmpty").hidden=false}
   const rest=Q.items.slice(Q.i+1);
   $("queueBox").hidden=!rest.length;
   $("queue").innerHTML=rest.map(x=>trackRow(x,null,Q.key,"")).join("");
-  $("prev").disabled=Q.i<=0&&Player.time()<3;$("next").disabled=Q.i>=Q.items.length-1;
-  $("speed").innerHTML='<span>Speed</span>'+[.75,.9,1,1.1,1.25].map(r=>'<button type="button" class="pill" data-rate="'+r+'" aria-pressed="'+(Player.rate===r)+'">'+(r+"×")+'</button>').join("");
+  $("prev").disabled=!v;$("next").disabled=Q.i>=Q.items.length-1;
+  paintSpeed();
   paintPlay();
 }
+/* Speed stays tucked away behind one small button until you want it. */
+let speedOpen=false;
+function paintSpeed(){
+  const r=Player.rate;
+  $("speed").innerHTML='<button type="button" class="pill speed__toggle" data-speedtoggle aria-expanded="'+speedOpen+'">Speed · '+(r===1?"Normal":r+"×")+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></button>'
+    +(speedOpen?'<div class="speed__opts" role="group" aria-label="Choose a speed">'+[.75,.9,1,1.1,1.25].map(x=>'<button type="button" class="pill" data-rate="'+x+'" aria-pressed="'+(r===x)+'">'+(x===1?"Normal":x+"×")+'</button>').join("")+'</div>':"");
+  if(speedOpen)rise($("speed").querySelector(".speed__opts"),-6,{duration:220});
+}
+/* ---------- Where the player sits ---------- */
+function playerMode(){
+  if(viewOf(route)==="sing")return "full";
+  if(Q.cur()&&(Player.playing()||(!DEMO&&Player.loading)))return "mini";
+  return "off";
+}
+let lastMode="";
+function placePlayer(){
+  const host=$("vid"),mode=playerMode(),s=host.style;
+  document.body.classList.toggle("vidmini",mode==="mini");
+  host.classList.toggle("is-full",mode==="full");host.classList.toggle("is-mini",mode==="mini");
+  if(mode==="mini"&&$("miniWrap").hidden)paintMini();
+  if(mode==="full"){const r=$("vidSlot").getBoundingClientRect();
+    s.position="absolute";s.left=r.left+scrollX+"px";s.top=r.top+scrollY+"px";s.width=r.width+"px";s.height=r.height+"px";s.bottom=""}
+  else if(mode==="mini"){const r=$("miniWrap").getBoundingClientRect();
+    s.position="fixed";s.left=r.left+"px";s.width=r.width+"px";s.height="200px";s.top="auto";s.bottom=(innerHeight-r.top)+"px"}
+  else{s.position="fixed";s.left="-10000px";s.top="0";s.width="320px";s.height="200px";s.bottom=""}
+  if(mode==="mini"&&lastMode&&lastMode!=="mini")rise(host,24,{duration:320});
+  lastMode=mode;
+}
+addEventListener("resize",()=>requestAnimationFrame(placePlayer));
 function paintPlay(){
   const on=Player.playing(),ic=on?P.pause:P.play;
+  placePlayer();
   if(ic!==lastIcon){lastIcon=ic;$("playP").setAttribute("d",ic);$("play").setAttribute("aria-label",on?"Pause":"Play");motion($("play"),[{transform:"scale(.92)"},{transform:"scale(1)"}],{duration:220})}
   paintMini();
 }
@@ -990,9 +1022,11 @@ function tick(){
   requestAnimationFrame(tick);
 }
 function paintMini(){
-  const v=Q.cur(),m=$("mini");
-  if(!v){m.hidden=true;return}
-  if(m.hidden){m.hidden=false;rise(m,20,{duration:360})}
+  const v=Q.cur(),m=$("mini"),w=$("miniWrap");
+  if(!v){w.hidden=true;return}
+  if(w.hidden){w.hidden=false;m.style.transform="";rise(w,20,{duration:360})}
+  const on=Player.playing();
+  $("miniPlay").querySelector("path").setAttribute("d",on?P.pause:P.play);$("miniPlay").setAttribute("aria-label",on?"Pause":"Play");
   $("miniArt").innerHTML=coverVid(v);$("miniTitle").textContent=v.title;
   $("miniBy").textContent=Player.playing()?v.channel:"Paused · "+v.channel;
   m.style.setProperty("--h",hashHue(v.title));
@@ -1006,7 +1040,7 @@ function syncPlaying(){
     if(on){if(!n.querySelector(".eq"))n.innerHTML='<span class="eq"><i></i><i></i><i></i></span>';n.firstChild.classList.toggle("is-paused",!Player.playing())}
     else if(n.querySelector(".eq"))n.textContent=[...r.parentNode.children].indexOf(r)+1;
   });
-  if(viewOf(route)==="list"){const mine=Q.key===route&&Player.playing();$("phPlay").firstChild.firstChild.setAttribute("d",mine?P.pause:P.play);$("phPlay").setAttribute("aria-label",mine?"Pause":"Play")}
+  if(viewOf(route)==="list"){const mine=Q.key===route&&Player.playing();$("phPlay").querySelector("path").setAttribute("d",mine?P.pause:P.play);$("phPlay").setAttribute("aria-label",mine?"Pause":"Play")}
 }
 
 /* ---------- Motion, toasts, sheets ---------- */
@@ -1022,9 +1056,14 @@ function stay(msg,label,fn){clearStay();stayEl=document.createElement("div");sta
 function clearStay(){if(stayEl){stayEl.remove();stayEl=null}}
 function openSheet(html,label){
   const sh=$("sheet");sh.classList.remove("is-closing");$("sheetPanel").innerHTML='<div class="grab"></div>'+html;$("sheetPanel").setAttribute("aria-label",label||"Options");sh.hidden=false;
+  document.body.classList.add("sheet-open");placePlayer();
+  const mode=playerMode(),r=$("vid").getBoundingClientRect();
+  $("sheetPanel").style.maxHeight=mode==="off"?"":Math.max(220,innerHeight-Math.max(0,r.bottom)-10)+"px";
   const f=$("sheetPanel").querySelector("input");if(f)setTimeout(()=>f.focus(),280);
 }
-function closeSheet(){const sh=$("sheet");if(sh.hidden)return;if(calm.matches){sh.hidden=true;return}sh.classList.add("is-closing");setTimeout(()=>{sh.hidden=true;sh.classList.remove("is-closing")},220)}
+function closeSheet(){const sh=$("sheet");if(sh.hidden)return;
+  const fin=()=>{sh.hidden=true;sh.classList.remove("is-closing");document.body.classList.remove("sheet-open");placePlayer()};
+  if(calm.matches){fin();return}sh.classList.add("is-closing");setTimeout(fin,220)}
 $("sheet").addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 function nameSheet(o){
   openSheet('<div class="sh"><h2>'+esc(o.title)+'</h2></div><form id="nameForm" novalidate><label class="field">'+esc(o.label)+'<input type="'+(o.url?"url":"text")+'" id="nameIn" maxlength="'+(o.url?400:100)+'" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(o.value||"")+'"'+(o.placeholder?' placeholder="'+esc(o.placeholder)+'"':'')+' enterkeyhint="done"></label><p class="err" id="nameErr" hidden></p><div class="row2"><button type="button" class="big big--ghost" data-close>Cancel</button><button type="submit" class="big">'+esc(o.cta)+'</button></div></form>',o.title);
@@ -1050,14 +1089,12 @@ function songSheet(id,listKey){
     +'<a class="opt" href="https://www.youtube.com/watch?v='+encodeURIComponent(id)+'" target="_blank" rel="noopener">'+svg(P.yt)+'Open in YouTube</a>',v.title+" options");
 }
 async function pickSheet(id){
-  const v=findVid(id);
   openSheet('<div class="sh"><h2>Add to playlist</h2></div><div id="pickList">'+skTracks(3,false)+'</div>',"Add to playlist");
   try{
     const pls=await loadPlaylists();
     $("pickList").innerHTML='<button type="button" class="opt" data-create="'+esc(id)+'">'+svg(P.plus)+'New playlist</button>'
       +pls.map(p=>'<button type="button" class="opt" data-addto="'+esc(p.id)+'" data-song="'+esc(id)+'">'+coverPl(p)+'<span style="flex:1;min-width:0">'+esc(p.title)+'</span><small style="color:var(--text2)">'+p.count+'</small></button>').join("");
   }catch(e){if($("pickList"))$("pickList").innerHTML=errBox(e,"pick:"+id)}
-  void v;
 }
 function playlistMenu(plId){
   const p=(Store.playlists||[]).find(x=>x.id===plId);if(!p)return;
@@ -1077,7 +1114,8 @@ document.addEventListener("click",async e=>{
   const d=t.dataset;
   try{
     if(d.close!==undefined){closeSheet();return}
-    if(t.id==="mini"){go("sing");return}
+    if(t.id==="miniClose"){dismissMini();return}
+    if(t.id==="mini"){if(miniSwipe.suppressed())return;if(miniSwipe.isOpen()){miniSwipe.close();return}go("sing");return}
     if(d.back!==undefined){back();return}
     if(d.go){closeSheet();go(d.go);return}
     if(d.signin!==undefined){signIn(d.consent!==undefined);return}
@@ -1086,15 +1124,16 @@ document.addEventListener("click",async e=>{
       if(d.retry==="player"){$("vidEmpty").innerHTML="";ensureYT();return}
       if(d.retry.startsWith("pick:")){pickSheet(d.retry.slice(5));return}
       if(navigator.onLine===false){toast("You're still offline.");return}
-      Store.playlists=Store.playlists||null;render(false);return}
+      render(false);return}
     if(d.signout!==undefined){signOut();return}
     if(d.play){
       const key=d.list;
-      if(Q.cur()&&Q.cur().id===d.play&&Q.key===key&&viewOf(route)!=="sing"){go("sing");return}
+      /* A song in the queue that's already playing (Up next, or the same list again): jump to it and keep the queue's order. */
+      const at=Q.key===key?Q.items.findIndex(v=>v.id===d.play):-1;
+      if(at>=0){if(at!==Q.i){Q.i=at;startCurrent()}if(viewOf(route)!=="sing")go("sing");return}
       if(key==="recent"){playFrom("recent","Recently sung",recent,d.play);return}
       if(key==="search"){playFrom("search","Search: "+lastQuery,lastHits,d.play);return}
       if(key==="links"){playFrom("links","Pasted links",linkHits,d.play);return}
-      if(Q.key===key&&viewOf(route)==="sing"){Q.i=Q.items.findIndex(v=>v.id===d.play);startCurrent();return}
       const info=listInfo(key);const items=listCache.key===key?listCache.items:await listItems(info);
       playFrom(key,info.name,items,d.play);return;
     }
@@ -1120,36 +1159,56 @@ document.addEventListener("click",async e=>{
     if(d.rmartist){artists=artists.filter(a=>a!==d.rmartist);saveArtists();closeSheet();toast("Unfollowed "+d.rmartist);back();return}
     if(d.showall){if(d.showall==="search"){showAllSearch=true;paintHits(false)}else{showAllKeys.add(d.showall);render(false)}return}
     if(d.lib){libFilter=d.lib;renderLibrary(++renderId);return}
-    if(d.rate){Player.setRate(+d.rate);document.querySelectorAll("[data-rate]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.rate===Player.rate)));return}
+    if(d.speedtoggle!==undefined){speedOpen=!speedOpen;paintSpeed();return}
+    if(d.rate){Player.setRate(+d.rate);speedOpen=false;paintSpeed();return}
   }catch(err){fail(err)}
 });
 $("mini").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target===$("mini"))go("sing")});
-/* YouTube only lets a video play while it's on screen, so resuming opens the player. */
-$("miniPlay").addEventListener("click",e=>{e.stopPropagation();go("sing");setTimeout(()=>Player.play(),350)});
+/* Mini play/pause works in place. Resuming opens the small video window first, because YouTube
+   only lets a video play while it's on screen. */
+$("miniPlay").addEventListener("click",e=>{e.stopPropagation();if(miniSwipe.suppressed())return;
+  if(Player.playing()){Player.pause();return}
+  Player.loading=true;placePlayer();setTimeout(()=>Player.play(),120)});
+/* Stop the song and remove the mini player. */
+function dismissMini(){
+  clearTimeout(endT);
+  if(DEMO){Player.demo.on=false}else if(Player.yt&&Player.yt.stopVideo)Player.yt.stopVideo();
+  Player.loading=false;Q.items=[];Q.i=-1;Q.key=null;Q.name="";
+  const w=$("miniWrap"),a=motion(w,[{opacity:1},{opacity:0}],{duration:180,fill:"forwards"});
+  const done=()=>{w.hidden=true;$("mini").style.transform="";if(a)a.cancel();placePlayer();renderSing();syncPlaying();paintPlay()};
+  if(a)a.finished.then(done,done);else done();
+}
+/* Swipe the mini bar left: a short swipe shows Close, a long one closes it right away. */
+const miniSwipe=(()=>{
+  const m=$("mini"),w=$("miniWrap");let x0=0,y0=0,dx=0,base=0,drag=false,active=false,open=false,suppress=false;
+  const set=v=>{m.style.transform=v?"translateX("+v+"px)":""};
+  m.addEventListener("pointerdown",e=>{active=true;drag=false;x0=e.clientX;y0=e.clientY;base=open?-88:0;dx=base});
+  m.addEventListener("pointermove",e=>{if(!active)return;const mx=e.clientX-x0,my=e.clientY-y0;
+    if(!drag){if(Math.abs(mx)>8&&Math.abs(mx)>Math.abs(my)){drag=true;m.classList.add("is-drag");try{m.setPointerCapture(e.pointerId)}catch(_){}}
+      else if(Math.abs(my)>10){active=false;return}else return}
+    dx=Math.min(0,Math.max(-w.offsetWidth,base+mx));set(dx)});
+  const end=()=>{if(!active)return;active=false;m.classList.remove("is-drag");if(!drag)return;
+    suppress=true;setTimeout(()=>{suppress=false},60);
+    if(dx<-w.offsetWidth*0.6){open=false;set(-w.offsetWidth);dismissMini()}
+    else if(dx<-44){open=true;set(-88)}
+    else{open=false;set(0)}};
+  m.addEventListener("pointerup",end);m.addEventListener("pointercancel",end);
+  return{isOpen:()=>open,close:()=>{open=false;set(0)},suppressed:()=>suppress};
+})();
 $("play").onclick=()=>{if(!Q.cur())return;Player.playing()?Player.pause():Player.play()};
 $("prev").onclick=()=>{if(Player.time()>3||Q.i<=0){Player.seek(0);return}step(-1)};
 $("next").onclick=()=>{clearTimeout(endT);step(1)};
 $("seek").addEventListener("input",()=>{seeking=true});
 $("seek").addEventListener("change",()=>{seeking=false;Player.seek($("seek").value/1000*Player.dur())});
-/* Big-screen mode follows the phone's orientation (and full screen where the browser allows it). */
+/* Big-screen mode follows the phone's orientation. */
 const wideMQ=matchMedia("(orientation: landscape) and (max-height: 540px)");
 function setWide(){
-  const wide=wideMQ.matches||!!document.fullscreenElement;
+  const wide=wideMQ.matches;
   document.body.classList.toggle("wide",wide);
-  $("fullP").setAttribute("d",document.fullscreenElement?"M6 10V8h2V4h2v6zm8-6h2v4h2v2h-4zM4 14h6v6H8v-4H4zm10 0h6v2h-4v4h-2z":"M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z");
   if(viewOf(route)==="sing")window.scrollTo(0,0);
+  requestAnimationFrame(placePlayer);
 }
 if(wideMQ.addEventListener)wideMQ.addEventListener("change",setWide);else wideMQ.addListener(setWide);
-document.addEventListener("fullscreenchange",setWide);
-$("fullBtn").onclick=async()=>{
-  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
-  const el=$("v-sing");
-  /* iPhone Safari has no full-screen or rotation API for web pages, so it gets a tip instead. */
-  if(document.fullscreenEnabled&&el.requestFullscreen){
-    try{await el.requestFullscreen();if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});return}catch(e){}
-  }
-  toast(wideMQ.matches?"You're already in big-screen view.":"Turn your phone sideways for big-screen view. If it doesn't turn, switch off Rotation Lock in Control Center.");
-};
 $("singMore").onclick=()=>{if(Q.cur())songSheet(Q.cur().id,Q.key)};
 $("nowAdd").onclick=()=>{if(Q.cur())pickSheet(Q.cur().id)};
 $("shuffle").onclick=()=>{Q.shuffle=!Q.shuffle;$("shuffle").setAttribute("aria-pressed",String(Q.shuffle));toast(Q.shuffle?"Shuffle on":"Shuffle off")};
@@ -1160,7 +1219,9 @@ $("refresh").onclick=async()=>{const info=listInfo(route);if(!info||$("refresh")
   finally{$("refresh").classList.remove("is-busy");$("refresh").firstChild.getAnimations&&$("refresh").firstChild.getAnimations().forEach(a=>a.cancel())}};
 $("phPlay").onclick=async()=>{if($("phPlay").classList.contains("is-busy"))return;
   if(Q.key===route&&Q.cur()){go("sing");if(!Player.playing())setTimeout(()=>Player.play(),350);return}
-  const info=listInfo(route);try{const items=listCache.key===route?listCache.items:await listItems(info);playFrom(route,info.name,items,null)}catch(e){fail(e)}
+  const info=listInfo(route);$("phPlay").classList.add("is-busy");
+  try{const items=listCache.key===route?listCache.items:await listItems(info);playFrom(route,info.name,items,null)}catch(e){fail(e)}
+  finally{$("phPlay").classList.remove("is-busy")}
 };
 $("phMenu").onclick=()=>{const info=listInfo(route);if(!info)return;if(info.kind==="playlist")playlistMenu(info.id);else if(info.kind==="artist")artistMenu(info.name)};
 $("searchForm").addEventListener("submit",e=>{e.preventDefault();runSearch()});
@@ -1172,8 +1233,8 @@ $("pasteLink").onclick=async()=>{
   nameSheet({title:"Paste a YouTube link",label:"In YouTube, tap Share → Copy link, then paste it here",cta:"Open",empty:"Paste a link first.",url:true,placeholder:"https://youtu.be/…",value:"",done:async v=>{if(!parseYT(v))throw new ApiError("bad","That doesn't look like a YouTube link. Copy it from YouTube's Share button.");closeSheet();await openLink(v)}});
 };
 $("openYT").onclick=()=>{
-  const raw=$("q").value.trim(),kara=$("karaOnly").getAttribute("aria-pressed")==="true";
-  const q=raw?(kara&&!/karaoke/i.test(raw)?raw+" karaoke":raw):"karaoke";
+  const raw=$("q").value.trim();
+  const q=raw?(Filt.kara&&!/karaoke/i.test(raw)?raw+" karaoke":raw):"karaoke";
   window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(q),"_blank","noopener");
   toast("Find a song, tap Share → Copy link, then come back and tap Paste YouTube link.");
 };
@@ -1230,7 +1291,6 @@ const Mock={
 
 /* ---------- Boot ---------- */
 if(DEMO)document.title="Encore karaoke (demo)";
-window.encoreAuthReady=initAuth;
 loadGIS();
 render(false);requestAnimationFrame(tick);netBanner();setWide();
 if(signedIn()&&!DEMO)loadChannel();

@@ -21,12 +21,13 @@
 @property --h{syntax:"<number>";inherits:true;initial-value:205}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden}
+html{background:#121212}
 body{background:var(--bg);color:var(--text);font:400 16px/1.45 var(--font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-body{position:fixed;inset:0;display:flex;flex-direction:column}
+body{position:fixed;top:0;left:0;right:0;bottom:0;height:var(--app-h,auto);display:flex;flex-direction:column}
 /* Only this area scrolls. The tab bar below it is part of the layout, so it can't scroll away, bounce or drift. */
 .app{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:24px}
 .app>*{max-width:760px;margin-left:auto;margin-right:auto}
@@ -164,6 +165,8 @@ body{position:fixed;inset:0;display:flex;flex-direction:column}
 .browse{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px var(--gut) 0}
 .bt{--h:205;position:relative;overflow:hidden;border-radius:8px;min-height:96px;padding:12px;text-align:left;background:hsl(var(--h) 62% 42%);font-weight:800;font-size:17px;letter-spacing:-.02em;line-height:1.15;transition:transform .15s var(--ease)}
 .bt:active{transform:scale(.97)}
+.filt{font-size:13px;padding:14px var(--gut) 0}
+.linkbtn{color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 0;min-height:32px}
 .subh{margin:20px 0 6px;padding:0 var(--gut);font-size:19px;font-weight:800;letter-spacing:-.02em}
 
 /* Library */
@@ -306,7 +309,7 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
       <input id="q" type="search" placeholder="Song or artist, e.g. Ang Huling El Bimbo" autocomplete="off" enterkeyhint="search" aria-label="Search YouTube for karaoke">
       <button type="button" id="qClear" aria-label="Clear search" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </form>
-    <div class="pills"><button type="button" class="pill" id="karaOnly" aria-pressed="true">Karaoke versions only</button><button type="button" class="pill" id="pasteLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0zM8.5 19.5a4.2 4.2 0 0 1-3-7.2l2.1-2.1 1.4 1.4-2.1 2.1a2.2 2.2 0 1 0 3.1 3.1l2.1-2.1 1.4 1.4-2.1 2.1a4.2 4.2 0 0 1-2.9 1.3zm7.9-5.7L15 12.4l2.1-2.1a2.2 2.2 0 1 0-3.1-3.1l-2.1 2.1-1.4-1.4 2.1-2.1a4.2 4.2 0 1 1 5.9 5.9z"/></svg>Paste YouTube link</button><button type="button" class="pill" id="openYT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-8.3 8.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>Search on YouTube</button></div>
+    <div class="pills"><button type="button" class="pill" id="karaOnly" aria-pressed="true">Karaoke versions only</button><button type="button" class="pill" id="musicOnly" aria-pressed="true">Music only</button><button type="button" class="pill" id="pasteLink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0zM8.5 19.5a4.2 4.2 0 0 1-3-7.2l2.1-2.1 1.4 1.4-2.1 2.1a2.2 2.2 0 1 0 3.1 3.1l2.1-2.1 1.4 1.4-2.1 2.1a4.2 4.2 0 0 1-2.9 1.3zm7.9-5.7L15 12.4l2.1-2.1a2.2 2.2 0 1 0-3.1-3.1l-2.1 2.1-1.4-1.4 2.1-2.1a4.2 4.2 0 1 1 5.9 5.9z"/></svg>Paste YouTube link</button><button type="button" class="pill" id="openYT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-8.3 8.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>Search on YouTube</button></div>
   </div>
   <div id="searchBody"></div>
 </section>
@@ -362,6 +365,15 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
 
 <script>
 "use strict";
+/* Opened from the iPhone home screen, iOS can report a viewport shorter than the screen by about
+   the status bar, leaving a gap under the tab bar. In that mode, size the app to the real screen. */
+(function fitHomeScreen(){
+  if(!navigator.standalone)return;
+  const set=()=>{const portrait=matchMedia("(orientation: portrait)").matches;
+    const h=portrait?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
+    document.documentElement.style.setProperty("--app-h",Math.max(h,window.innerHeight)+"px")};
+  set();addEventListener("resize",set);addEventListener("orientationchange",()=>setTimeout(set,350));
+})();
 let P_ALERT="";
 /* ============================================================
    Encore, YouTube edition
@@ -540,11 +552,35 @@ async function loadItems(plId,force){
   Store.items[plId]=out;return out;
 }
 /* Searches cost the most quota, so each one is kept on this device for a week. */
-async function searchYT(q,force){
-  const key="encore.q."+q.toLowerCase().trim(),hit=lsGet(key,null);
+/* ---------- Search filters ----------
+   Music only: YouTube's Music category (id 10), applied inside the search itself.
+   Karaoke only: after each search, one videos.list call (1 unit for all 25 results) reads every
+   video's tags, description and length, so Encore can keep karaoke versions and drop Shorts and
+   hour-long compilations. */
+const Filt=Object.assign({kara:true,music:true},lsGet("encore.filters",{}));
+const KARA=/karaoke|videoke|minus ?one|instrumental|backing track|no vocals?|off ?vocal|sing ?along version|lyrics and music only/i;
+const isoSecs=d=>{const m=/^P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d||"");return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
+function applyFilters(items,kara){
+  let hidden=0;
+  const out=items.filter(v=>{const okLen=!v.secs||(v.secs>=60&&v.secs<=15*60);const ok=okLen&&(!kara||v.kara!==false);if(!ok)hidden++;return ok});
+  return{out,hidden};
+}
+async function searchYT(q,force,music){
+  if(music==null)music=Filt.music;
+  const key="encore.q."+(music?"m:":"")+q.toLowerCase().trim(),hit=lsGet(key,null);
   if(hit&&!force&&Date.now()-hit.at<7*864e5)return hit.items;
-  const j=await api("search",{part:"snippet",type:"video",videoEmbeddable:"true",maxResults:25,q});
+  const j=await api("search",{part:"snippet",type:"video",videoEmbeddable:"true",videoCategoryId:music?"10":null,maxResults:25,q});
   const items=(j.items||[]).map(r=>vidFrom(r.id.videoId,r.snippet));
+  if(items.length){
+    try{
+      const d=await api("videos",{part:"snippet,contentDetails",id:items.map(v=>v.id).join(",")});
+      const by={};(d.items||[]).forEach(x=>{by[x.id]=x});
+      items.forEach(v=>{const x=by[v.id];if(!x)return;
+        v.secs=isoSecs(x.contentDetails&&x.contentDetails.duration);
+        v.kara=KARA.test([x.snippet.title,(x.snippet.tags||[]).join(" "),(x.snippet.description||"").slice(0,400)].join(" "))});
+    }catch(e){/* Details are a bonus: if they fail, keep the results and judge by title alone. */}
+    items.forEach(v=>{if(v.kara==null)v.kara=KARA.test(v.title)});
+  }
   saveSearch(key,{at:Date.now(),items});
   return items;
 }
@@ -629,7 +665,7 @@ function trackRow(v,i,listKey,extra){
   const on=Q.cur()&&Q.cur().id===v.id&&Q.key===listKey;
   return '<li class="trk'+(on?" is-on":"")+'" data-row="'+esc(v.id)+'"><button type="button" class="trk__main" data-play="'+esc(v.id)+'" data-list="'+esc(listKey)+'">'
    +(i!=null?'<span class="trk__n">'+(on?'<span class="eq'+(Player.playing()?"":" is-paused")+'"><i></i><i></i><i></i></span>':(i+1))+'</span>':'')
-   +coverVid(v)+'<span class="trk__txt"><b>'+esc(v.title)+'</b><small>'+esc(v.channel)+'</small></span></button>'
+   +coverVid(v)+'<span class="trk__txt"><b>'+esc(v.title)+'</b><small>'+esc(v.channel)+(v.secs?" · "+mmss(v.secs):"")+'</small></span></button>'
    +(extra!=null?extra:'<button type="button" class="iconbtn" data-more="'+esc(v.id)+'" data-list="'+esc(listKey)+'" aria-label="More options for '+esc(v.title)+'">'+dots+'</button>')+'</li>';
 }
 const SW=[72,58,84,64,76,52,68];
@@ -673,10 +709,15 @@ function listInfo(key){
   if((m=/^mix-(.+)$/.exec(key))){const x=MIXES.find(y=>y.id===m[1]);return x&&{kind:"mix",name:x.name,q:x.q,hue:x.hue,cover:coverMix(x)}}
   return null;
 }
+let listHidden=0;const showAllKeys=new Set();
 async function listItems(info,force){
+  listHidden=0;
   if(info.kind==="playlist")return loadItems(info.id,force);
-  return searchYT(info.q,force);
+  const all=await searchYT(info.q,force,true);
+  if(showAllKeys.has(route))return all;
+  const f=applyFilters(all,true);listHidden=f.hidden;return f.out;
 }
+const hiddenNote=(n,key)=>n?'<p class="muted filt">'+n+(n===1?" video":" videos")+' hidden: not a karaoke version, a Short, or longer than 15 minutes. <button type="button" class="linkbtn" data-showall="'+esc(key)+'">Show '+(n===1?"it":"them")+'</button></p>':"";
 let listCache={key:"",items:[]};
 async function renderList(id,fresh){
   const info=listInfo(route);if(!info){location.hash="home";return}
@@ -705,6 +746,7 @@ async function renderList(id,fresh){
     $("phMeta").textContent=$("phMeta").textContent.split(" · ")[0]+" · "+n+(n===1?" song":" songs");
     $("listBody").innerHTML=n?'<ul class="list">'+items.map((v,i)=>trackRow(v,i,route)).join("")+'</ul>'
       :'<p class="muted" style="padding-top:12px">'+(info.kind==="playlist"?"This playlist is empty. Find a song in Search and tap ⋯ → Add to playlist.":"YouTube found nothing for this. Try another name in Search.")+'</p>';
+    if(info.kind!=="playlist")$("listBody").insertAdjacentHTML("beforeend",hiddenNote(listHidden,route));
     stagger(document.querySelectorAll("#listBody .trk"),fresh?10:4);
     syncPlaying();
   }catch(e){if(id===renderId){$("listBody").innerHTML=errBox(e,"view");$("phMeta").textContent=$("phMeta").textContent.split(" · ")[0]}}
@@ -762,8 +804,10 @@ function renderSearch(id,fresh){
   }
   paintHits(fresh);
 }
+let lastAll=[],showAllSearch=false;
 function paintHits(fresh){
-  $("searchBody").innerHTML=lastHits.length?'<ul class="list">'+lastHits.map(v=>trackRow(v,null,"search")).join("")+'</ul>':'<p class="muted" style="padding-top:12px">Nothing found. Try fewer words, or turn off "Karaoke versions only".</p>';
+  const f=applyFilters(lastAll,Filt.kara);lastHits=showAllSearch?lastAll:f.out;
+  $("searchBody").innerHTML=(lastHits.length?'<ul class="list">'+lastHits.map(v=>trackRow(v,null,"search")).join("")+'</ul>':'<p class="muted" style="padding-top:12px">Nothing found. Try fewer words, or turn off "Karaoke versions only".</p>')+(showAllSearch?"":hiddenNote(f.hidden,"search"));
   if(fresh)stagger(document.querySelectorAll("#searchBody .trk"));
   syncPlaying();
 }
@@ -771,10 +815,10 @@ async function runSearch(){
   const raw=$("q").value.trim();if(!raw)return;
   if(!signedIn()){signIn();return}
   $("q").blur();
-  const q=$("karaOnly").getAttribute("aria-pressed")==="true"&&!/karaoke/i.test(raw)?raw+" karaoke":raw;
+  const q=Filt.kara&&!/karaoke/i.test(raw)?raw+" karaoke":raw;
   if(parseYT(raw)){openLink(raw);return}
   $("searchBody").innerHTML=skTracks(6,false);
-  try{lastHits=await searchYT(q);lastQuery=raw;paintHits(true)}catch(e){lastQuery="";$("searchBody").innerHTML=errBox(e,"search")}
+  try{lastAll=await searchYT(q,false,Filt.music);lastQuery=raw;showAllSearch=false;paintHits(true)}catch(e){lastQuery="";$("searchBody").innerHTML=errBox(e,"search")}
 }
 
 /* ---------- Library ---------- */
@@ -1034,6 +1078,7 @@ document.addEventListener("click",async e=>{
     if(d.addartist!==undefined){nameSheet({title:"Follow an artist",label:"Singer or band",cta:"Add",empty:"Type an artist's name.",value:"",done:async name=>{
       if(!artists.some(a=>a.toLowerCase()===name.toLowerCase())){artists.push(name);saveArtists()}toast("Following "+name);refresh()}});return}
     if(d.rmartist){artists=artists.filter(a=>a!==d.rmartist);saveArtists();closeSheet();toast("Unfollowed "+d.rmartist);back();return}
+    if(d.showall){if(d.showall==="search"){showAllSearch=true;paintHits(false)}else{showAllKeys.add(d.showall);render(false)}return}
     if(d.lib){libFilter=d.lib;renderLibrary(++renderId);return}
     if(d.rate){Player.setRate(+d.rate);document.querySelectorAll("[data-rate]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.rate===Player.rate)));return}
   }catch(err){fail(err)}
@@ -1073,7 +1118,12 @@ $("openYT").onclick=()=>{
   window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(q),"_blank","noopener");
   toast("Find a song, tap Share → Copy link, then come back and tap Paste YouTube link.");
 };
-$("karaOnly").onclick=()=>{const on=$("karaOnly").getAttribute("aria-pressed")!=="true";$("karaOnly").setAttribute("aria-pressed",String(on));if(lastQuery){lastQuery="";runSearch()}};
+/* Filter pills remember their setting. Turning a filter off re-checks saved results first, so it rarely costs a new search. */
+function paintFilters(){$("karaOnly").setAttribute("aria-pressed",String(Filt.kara));$("musicOnly").setAttribute("aria-pressed",String(Filt.music))}
+function setFilter(k){Filt[k]=!Filt[k];lsSet("encore.filters",{kara:Filt.kara,music:Filt.music});paintFilters();toast(k==="kara"?(Filt.kara?"Showing karaoke versions only":"Showing all versions"):(Filt.music?"Showing music videos only":"Showing all kinds of videos"));if(lastQuery){lastQuery="";runSearch()}}
+$("karaOnly").onclick=()=>setFilter("kara");
+$("musicOnly").onclick=()=>setFilter("music");
+paintFilters();
 addEventListener("keydown",e=>{if(e.code==="Space"&&viewOf(route)==="sing"&&!/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();$("play").click()}});
 
 /* Offline banner; when the connection comes back, screens that failed reload themselves. */
@@ -1100,6 +1150,7 @@ const Mock={
   async call(path,p,method,body){
     await new Promise(r=>setTimeout(r,this.delay||450));
     if(this.failNext){const k=this.failNext;this.failNext=null;throw new ApiError(k)}
+    if(path==="videos"&&String(p.id).includes(",")){const m=this.meta||{};return{items:p.id.split(",").map(id=>{const x=m[id]||{title:id,secs:200,tag:""};return{id,snippet:{title:x.title,tags:[x.tag],description:""},contentDetails:{duration:"PT"+Math.floor(x.secs/60)+"M"+(x.secs%60)+"S"}}})}}
     if(path==="videos"){return p.id==="xxxxxxxxxxx"?{items:[]}:{items:[{id:p.id,snippet:{title:"Pasted song "+p.id+" (Karaoke)",channelTitle:"Demo Videoke PH",thumbnails:{}},status:{embeddable:p.id!=="NOEMBED0000"}}]}}
     if(path==="playlists"&&method==="GET"&&p.id){const x=this.pls.find(y=>y.id===p.id);return{items:[{id:p.id,snippet:{title:x?x.title:"Shared karaoke playlist",thumbnails:{}}}]}}
     this.log=(this.log||[]).concat([[method,path,p,body]]);
@@ -1111,7 +1162,9 @@ const Mock={
     if(path==="playlistItems"&&method==="GET"){const x=this.pls.find(y=>y.id===p.playlistId)||{id:p.playlistId,vids:["d1","d5","d6"]};return{items:x.vids.map(v=>({id:x.id+"_"+v,snippet:this.sn(v),contentDetails:{videoId:v}}))}}
     if(path==="playlistItems"&&method==="POST"){const x=this.pls.find(y=>y.id===body.snippet.playlistId);x.vids.push(body.snippet.resourceId.videoId);return{id:x.id+"_"+body.snippet.resourceId.videoId}}
     if(path==="playlistItems"&&method==="DELETE"){const [pl,vid]=p.id.split("_");const x=this.pls.find(y=>y.id===pl);x.vids=x.vids.filter(v=>v!==vid);return null}
-    if(path==="search"){const base=p.q.replace(/ karaoke$/i,"");return{items:[1,2,3,4,5].map(i=>({id:{videoId:"s"+slug(base)+i},snippet:{title:base+" — sample result "+i+" (Karaoke)",channelTitle:i%2?"Demo Videoke PH":"Demo Karaoke Channel",thumbnails:{}}}))}}
+    if(path==="search"){const base=p.q.replace(/ karaoke$/i,"");this.meta=this.meta||{};
+      const kinds=[["(Karaoke Version)",215,"karaoke"],["(Videoke)",248,"videoke"],["— sample result 3",232,"minus one"],["(Official Music Video)",241,"official"],["#shorts karaoke",38,"karaoke"],["(Karaoke)",199,"karaoke"],["Karaoke Mix 1 Hour Nonstop",3720,"karaoke"]];
+      return{items:kinds.map((k,i)=>{const id=("s"+slug(base)).slice(0,8)+i;this.meta[id]={title:base+" "+k[0],secs:k[1],tag:k[2]};return{id:{videoId:id},snippet:{title:base+" "+k[0],channelTitle:i%2?"Demo Videoke PH":"Demo Karaoke Channel",thumbnails:{}}}})}}
     return{};
   }
 };

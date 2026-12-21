@@ -20,13 +20,16 @@
   --ease:cubic-bezier(.3,0,.4,1);--font:"Figtree","Helvetica Neue",Helvetica,Arial,sans-serif;--gut:16px;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 @property --h{syntax:"<number>";inherits:true;initial-value:205}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
+html,body{margin:0;height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--text);font:400 16px/1.45 var(--font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-.app{max-width:760px;margin:0 auto;padding-bottom:calc(140px + var(--sb))}
+body{position:fixed;inset:0;display:flex;flex-direction:column}
+/* Only this area scrolls. The tab bar below it is part of the layout, so it can't scroll away, bounce or drift. */
+.app{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:24px}
+.app>*{max-width:760px;margin-left:auto;margin-right:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Covers: a YouTube thumbnail when there is one, a gradient with an icon or initials when not */
@@ -175,7 +178,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 .acct b{color:var(--text)}
 
 /* Sing view */
-.sing{--h:205;min-height:100vh;min-height:100dvh;padding:calc(6px + var(--st)) 0 24px;background:linear-gradient(180deg,hsl(var(--h) 45% 26%) 0%,hsl(var(--h) 40% 14%) 55%,var(--bg) 100%);transition:--h .7s var(--ease)}
+.sing{--h:205;min-height:100%;padding:calc(6px + var(--st)) 0 24px;background:linear-gradient(180deg,hsl(var(--h) 45% 26%) 0%,hsl(var(--h) 40% 14%) 55%,var(--bg) 100%);transition:--h .7s var(--ease)}
 .sing__bar{display:flex;align-items:center;gap:6px;padding:0 6px;min-height:52px}
 .sing__bar .iconbtn{color:#fff}
 .from{flex:1;text-align:center;min-width:0}
@@ -209,7 +212,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 .queue h3{margin:0 0 4px;padding:0 var(--gut);font-size:17px;font-weight:800}
 
 /* Dock: mini player + tabs */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;pointer-events:none}
+.dock{position:relative;flex:none;z-index:20;background:#121212;box-shadow:0 -1px 0 rgba(255,255,255,.06);transition:transform .2s var(--ease)}
+.dock .mini{margin-top:8px}
 .dock>*{pointer-events:auto}
 .mini{--h:205;position:relative;max-width:744px;margin:0 auto 6px;width:calc(100% - 16px);display:flex;align-items:center;gap:10px;padding:8px 6px 8px 8px;border-radius:8px;background:hsl(var(--h) 35% 22%);box-shadow:0 8px 24px rgba(0,0,0,.5);overflow:hidden;cursor:pointer;transition:--h .6s var(--ease),transform .2s var(--ease)}
 .mini:active{transform:scale(.985)}
@@ -225,7 +229,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 .tab:active{transform:scale(.92)}
 .tab svg{width:26px;height:26px;fill:currentColor}
 .tab[aria-current="page"]{color:#fff}
-body.is-sing .dock{display:none}
+body.is-sing .mini{display:none!important}
+/* While the keyboard is open the bar steps aside, like Spotify, instead of floating above the keys. */
+body.kb-open .dock{display:none}
 
 /* Sheets and toasts */
 .sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
@@ -257,7 +263,7 @@ body.is-sing .dock{display:none}
 .row2{display:flex;gap:10px;justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:calc(150px + var(--sb));z-index:50;transform:translateX(-50%);background:#fff;color:#000;font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:toast 3s var(--ease) forwards;max-width:calc(100% - 32px);text-align:center}
 .toast button{margin-left:10px;font-weight:800;text-decoration:underline}
-body.is-sing .toast{bottom:calc(24px + var(--sb))}
+body.is-sing .toast{bottom:calc(84px + var(--sb))}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,8px)}8%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .toast--stay{animation:fade .25s var(--ease)}
 </style>
@@ -607,7 +613,7 @@ function render(fresh){
   document.querySelectorAll("[data-view]").forEach(el=>{const show=el.dataset.view===v;if(show&&el.hidden&&fresh){el.style.animation="none";void el.offsetWidth;el.style.animation=""}el.hidden=!show});
   document.body.classList.toggle("is-sing",v==="sing");
   const tab=tabFor();document.querySelectorAll("[data-tab]").forEach(t=>t.dataset.tab===tab?t.setAttribute("aria-current","page"):t.removeAttribute("aria-current"));
-  if(fresh)window.scrollTo(0,0);
+  if(fresh){const sc=document.querySelector(".app");if(sc)sc.scrollTop=0}
   const id=++renderId;
   if(v==="home")renderHome(id);
   if(v==="search")renderSearch(id,fresh);
@@ -1076,6 +1082,8 @@ function netBanner(){
   if(off&&!b){b=document.createElement("div");b.id="offlineBar";b.className="offline";b.setAttribute("role","status");b.textContent="You're offline. Songs that already started keep playing; Encore reloads when you're back.";document.body.appendChild(b)}
   else if(!off&&b){b.remove();toast("Back online");if(document.querySelector("[data-view]:not([hidden]) .errbox"))render(false)}
 }
+/* Hide the tab bar while the on-screen keyboard is up. */
+if(window.visualViewport){const vv=window.visualViewport,kb=()=>{const t=document.activeElement,typing=t&&/INPUT|TEXTAREA/.test(t.tagName)&&!/range|checkbox|radio|file/.test(t.type);document.body.classList.toggle("kb-open",!!typing&&window.innerHeight-vv.height>120)};vv.addEventListener("resize",kb);addEventListener("focusout",()=>setTimeout(kb,60))}
 addEventListener("online",netBanner);addEventListener("offline",netBanner);
 /* Safety net: nothing fails silently. */
 addEventListener("unhandledrejection",e=>{if(e.preventDefault)e.preventDefault();fail(e.reason)});

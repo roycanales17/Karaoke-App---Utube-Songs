@@ -216,7 +216,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 .now .iconbtn{margin-left:0}
 .now>div{flex:1}
 body.wide.is-sing .dock{display:none}
-body.wide.is-sing .app{padding-bottom:0}
+body.wide.is-sing .app{padding-bottom:0;max-width:none}
 body.wide .sing{display:flex;height:100vh;height:100dvh;min-height:0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:#000;overflow:hidden}
 body.wide .sing__bar{display:none}
 body.wide .vid{flex:1;height:100%;min-height:200px;aspect-ratio:auto}
@@ -236,6 +236,9 @@ body.wide .speed span{display:none}
 body.wide .speed .pill{padding:6px 9px;font-size:12px;min-height:30px}
 body.wide .note,body.wide .queue{display:none}
 #v-sing:fullscreen{width:100%;height:100%}
+/* Sideways = video only, edge to edge. Turn the phone upright to get the controls back. */
+body.wide .side{display:none!important}
+body.wide .vid{width:100%;flex:1 1 100%}
 /* Dock: mini player + tabs */
 /* Tab bar pinned to the bottom of the screen. */
 .dock{position:fixed;left:0;bottom:0;width:100%;z-index:20;background:#121212;box-shadow:0 -1px 0 rgba(255,255,255,.06);transition:transform .2s var(--ease)}
@@ -368,7 +371,7 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
     <button type="button" class="iconbtn" id="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l9.5 7L5 19z"/></svg></button>
   </div>
   <div class="speed" id="speed" role="group" aria-label="Speed"><span>Speed</span></div>
-  <p class="note">Lyrics are on the video. Plug your mic into the speaker and set its echo there.</p>
+  <p class="note">Turn your phone sideways for a full-screen video; turn it upright again for these controls. Lyrics are on the video.</p>
   <div class="queue" id="queueBox" hidden><h3>Up next</h3><ul class="list" id="queue"></ul></div>
   </div>
 </section>
@@ -1011,7 +1014,9 @@ const calm=matchMedia("(prefers-reduced-motion: reduce)");
 function motion(el,frames,opt){if(!el||calm.matches||!el.animate)return null;return el.animate(frames,Object.assign({duration:300,easing:"cubic-bezier(.3,0,.4,1)",fill:"backwards"},opt))}
 const rise=(el,dy,opt)=>motion(el,[{opacity:0,transform:"translateY("+dy+"px)"},{opacity:1,transform:"none"}],opt);
 const stagger=(els,dy)=>[...els].forEach((el,i)=>rise(el,dy||10,{duration:340,delay:Math.min(i,10)*30}));
-function toast(msg){document.querySelectorAll(".toast:not(.toast--stay)").forEach(x=>x.remove());const ms=Math.min(7000,2600+msg.length*35);const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.style.animationDuration=ms+"ms";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),ms+100)}
+function toast(msg){
+  /* Nothing may sit on top of the YouTube video, so sideways (video-only) view shows no pop-ups. */
+  if(document.body.classList.contains("wide")&&viewOf(route)==="sing")return;document.querySelectorAll(".toast:not(.toast--stay)").forEach(x=>x.remove());const ms=Math.min(7000,2600+msg.length*35);const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.style.animationDuration=ms+"ms";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),ms+100)}
 let stayEl=null;
 function stay(msg,label,fn){clearStay();stayEl=document.createElement("div");stayEl.className="toast toast--stay";stayEl.setAttribute("role","alert");stayEl.textContent=msg;const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{fn()};stayEl.appendChild(b);document.body.appendChild(stayEl)}
 function clearStay(){if(stayEl){stayEl.remove();stayEl=null}}

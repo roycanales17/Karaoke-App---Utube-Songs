@@ -278,6 +278,58 @@ body.is-sing .mini{display:none!important}
 body.kb-open .dock{display:none}
 
 /* Sheets and toasts */
+/* ---------- TV and other big screens ----------
+   Wider, larger content for viewing from the sofa. The player puts the video on the left and the
+   controls in a column beside it (never on it). Sheets open as centred dialogs. */
+@media (min-width:1200px) and (min-height:620px){
+  :root{--gut:40px}
+  body{font-size:18px}
+  .app{max-width:1600px;padding-bottom:140px}
+  :focus-visible{outline:4px solid var(--accent);outline-offset:4px;border-radius:10px}
+  .card:focus-visible,.qt:focus-visible,.bt:focus-visible{transform:scale(1.04)}
+  .top{padding-top:32px}
+  .top h1,.stop h1{font-size:40px}
+  .mode .pill{font-size:17px;min-height:44px;padding:8px 20px}
+  .sec{padding-top:36px}
+  .sec__h h2{font-size:30px}
+  .sec__h button{font-size:16px}
+  .shelf{gap:24px;padding-bottom:12px;padding-top:6px}
+  .card{width:230px}
+  .card--artist{width:190px}
+  .card__name{font-size:19px}.card__sub{font-size:15.5px}
+  .cv__t{font-size:30px}
+  .quick{grid-template-columns:repeat(3,1fr);gap:14px}
+  .qt{min-height:80px}.qt .cv{width:80px}.qt b{font-size:17px}
+  .pill{font-size:17px;min-height:46px;padding:10px 22px}
+  .big{font-size:19px;min-height:58px;padding:15px 30px}
+  .iconbtn{width:54px;height:54px}.iconbtn svg{width:28px;height:28px}
+  .trk__main{min-height:84px;gap:18px}.trk .cv{width:64px}
+  .trk__txt b{font-size:19px}.trk__txt small{font-size:16px}.trk__n{width:28px;font-size:17px}
+  .row{min-height:88px}.row .cv{width:72px}.row b{font-size:19px}.row small{font-size:16px}
+  .ph__cover{width:300px}.ph h1{font-size:56px}.ph__meta{font-size:16px}
+  .browse{grid-template-columns:repeat(4,1fr);gap:18px}.bt{min-height:130px;font-size:22px}
+  .search{min-height:60px}.search input{font-size:20px}
+  .muted,.filt{font-size:16px}
+  .tab{max-width:220px;font-size:14px;min-height:60px}.tab svg{width:32px;height:32px}
+  .mini-wrap,.mini{max-width:1000px}.mini__t b{font-size:17px}.mini__t small{font-size:15px}.mini .cv{width:52px}
+  .toast{font-size:18px;padding:14px 22px;bottom:180px}
+  /* Player: video left, controls right */
+  body.is-sing .app{max-width:none}
+  .sing{display:grid;grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto 1fr;column-gap:32px;padding:16px 40px 110px;align-items:start}
+  .sing__bar{grid-column:1/-1}
+  .vid-slot{border-radius:12px;max-height:calc(100vh - 210px)}
+  .side{padding-top:4px;max-height:calc(100vh - 200px);overflow-y:auto}
+  .now{padding-top:0}.now h2{font-size:26px}.now small{font-size:17px}
+  .seekrow{font-size:15px}
+  .ctl{gap:32px;padding-top:14px}.ctl .iconbtn{width:64px;height:64px}.ctl .iconbtn svg{width:36px;height:36px}
+  .bigplay{width:88px;height:88px}.bigplay svg{width:40px;height:40px}
+  .speed .pill,.speed__toggle{font-size:16px;min-height:44px}
+  .note{display:none}
+  .queue{margin-left:0;margin-right:0}.queue h3{font-size:20px}
+  .player-host.is-full{border-radius:12px}
+  .sheet{align-items:center}
+  .sheet__panel{max-width:640px;border-radius:16px;padding-bottom:14px}
+}
 .sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet__scrim{position:absolute;inset:0;background:rgba(0,0,0,.6);animation:fade .25s var(--ease)}
 .sheet__panel{position:relative;width:100%;max-width:560px;max-height:85vh;overflow-y:auto;background:var(--raised);border-radius:14px 14px 0 0;padding:8px 0 calc(14px + var(--sb));animation:up .32s var(--ease)}
@@ -318,7 +370,7 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
 <section class="view" id="v-home" data-view="home">
   <div class="top">
     <h1 id="greet">Good evening</h1>
-    <div class="mode" id="modeSwitch" role="group" aria-label="Show karaoke or music"><button type="button" class="pill" data-mode="kara">Karaoke</button><button type="button" class="pill" data-mode="music">Music</button></div>
+    <div class="mode" id="modeSwitch" role="group" aria-label="Show karaoke or music"><button type="button" class="pill" data-mode="kara">Karaoke</button><button type="button" class="pill" data-mode="music">Music</button><button type="button" class="pill" data-mode="kids">Kids</button></div>
   </div>
   <div id="homeBody"></div>
 </section>
@@ -421,7 +473,7 @@ body.is-sing .toast{bottom:calc(84px + var(--sb))}
    - Playback uses YouTube's official IFrame player with Encore's own controls.
    - Open with ?demo to try it with sample data and no Google account.
    ============================================================ */
-const VERSION="21 Dec 2026 · 15:10";
+const VERSION="21 Dec 2026 · 16:20";
 const CFG=window.ENCORE_CONFIG||{};
 const HAS_ID=!!CFG.clientId&&!/YOUR_CLIENT_ID/.test(CFG.clientId);
 const DEMO=new URLSearchParams(location.search).has("demo");
@@ -448,6 +500,20 @@ const MIXES=[
  {id:"xmas",name:"Christmas Karaoke",q:"Christmas song karaoke",hue:355,mName:"Christmas Songs",mQ:"Christmas songs"},
  {id:"party",name:"Party Anthems",q:"party song karaoke",hue:150,mName:"Party Anthems",mQ:"party anthems"}
 ];
+
+/* Kids mode's mixes: one simple subject each, searched with strict SafeSearch. */
+const KIDS_MIXES=[
+ {id:"horses",name:"Horses",q:"horses for toddlers",hue:28,kids:true},
+ {id:"cows",name:"Cows",q:"cows on the farm for toddlers",hue:95,kids:true},
+ {id:"dogs",name:"Dogs",q:"puppies and dogs for toddlers",hue:40,kids:true},
+ {id:"cats",name:"Cats",q:"kittens and cats for toddlers",hue:260,kids:true},
+ {id:"balloons",name:"Balloons",q:"balloons for toddlers",hue:330,kids:true},
+ {id:"balls",name:"Balls",q:"colorful balls for toddlers",hue:200,kids:true},
+ {id:"swim",name:"Swimming",q:"swimming for toddlers",hue:190,kids:true},
+ {id:"manners",name:"Good & Bad Manners",q:"good habits vs bad habits for kids no words",hue:50,kids:true}
+];
+const mixesNow=()=>Mode==="kids"?KIDS_MIXES:MIXES;
+const mixName=m=>m.kids||Mode==="kara"?m.name:m.mName;
 
 /* ---------- Auth (Google Identity Services, token model) ---------- */
 const Auth={token:null,exp:0,client:null};
@@ -611,6 +677,16 @@ async function loadItems(plId,force){
    video's tags, description and length, so Encore can keep karaoke versions and drop Shorts and
    hour-long compilations. */
 const Filt=Object.assign({kara:true,music:true},lsGet("encore.filters",{}));
+/* What Encore shows: "kara" (karaoke versions), "music" (the original songs) or "kids" (videos for
+   little ones, with YouTube's strict SafeSearch). Filt.kara stays true exactly in karaoke mode. */
+let Mode=["kara","music","kids"].includes(lsGet("encore.mode",""))?lsGet("encore.mode",""):(Filt.kara?"kara":"music");
+Filt.kara=Mode==="kara";
+/* A search typed in Search, adjusted for the mode. */
+function modeQuery(raw){
+  if(Mode==="kara")return /karaoke/i.test(raw)?raw:raw+" karaoke";
+  if(Mode==="kids")return /kid|toddler|baby|children|nursery/i.test(raw)?raw:raw+" for kids";
+  return raw;
+}
 const KARA=/karaoke|videoke|minus ?one|instrumental|backing track|no vocals?|off ?vocal|sing ?along version|lyrics and music only/i;
 const isoSecs=d=>{const m=/^P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d||"");return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
 function applyFilters(items,kara){
@@ -619,11 +695,11 @@ function applyFilters(items,kara){
   return{out,hidden};
 }
 /* Searches cost the most quota, so each one is kept on this device for a week. */
-async function searchYT(q,force,music){
+async function searchYT(q,force,music,kids){
   if(music==null)music=Filt.music;
-  const key="encore.q."+(music?"m:":"")+q.toLowerCase().trim(),hit=lsGet(key,null);
+  const key="encore.q."+(kids?"k:":"")+(music?"m:":"")+q.toLowerCase().trim(),hit=lsGet(key,null);
   if(hit&&!force&&Date.now()-hit.at<7*864e5)return hit.items;
-  const j=await api("search",{part:"snippet",type:"video",videoEmbeddable:"true",videoCategoryId:music?"10":null,maxResults:25,q});
+  const j=await api("search",{part:"snippet",type:"video",videoEmbeddable:"true",videoCategoryId:music?"10":null,safeSearch:kids?"strict":null,maxResults:25,q});
   const items=(j.items||[]).map(r=>vidFrom(r.id.videoId,r.snippet));
   if(items.length){
     try{
@@ -687,7 +763,7 @@ const img=u=>u&&/^https:\/\//.test(u)?'<img src="'+esc(u)+'" alt="" loading="laz
 const coverVid=v=>'<span class="cv" style="--h:'+hashHue(v.title)+'">'+svg(P.mic)+img(v.thumb)+'</span>';
 const coverPl=p=>'<span class="cv" style="--h:'+hashHue(p.id)+'">'+svg(P.list)+img(p.thumb)+'</span>';
 const coverArtist=name=>'<span class="cv cv--round" style="--h:'+hashHue(name)+'"><span class="cv__i">'+esc(name.split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase())+'</span></span>';
-const coverMix=m=>'<span class="cv cv--mix" style="--h:'+m.hue+'">'+svg(P.mic)+'<span class="cv__t">'+esc(Filt.kara?m.name:m.mName)+'</span></span>';
+const coverMix=m=>'<span class="cv cv--mix" style="--h:'+m.hue+'">'+svg(m.kids?P.play:P.mic)+'<span class="cv__t">'+esc(mixName(m))+'</span></span>';
 
 /* ---------- Routing ---------- */
 let route="home",renderId=0;const trail=[];let backing=false;
@@ -745,13 +821,15 @@ async function renderHome(id){
   const artistShelf='<div class="sec"><div class="sec__h"><h2>Your artists</h2><button type="button" data-addartist>Add artist</button></div><div class="shelf">'
     +artists.map(a=>'<button type="button" class="card card--artist" data-go="artist-'+esc(slug(a))+'">'+coverArtist(a)+'<span class="card__name">'+esc(a)+'</span><span class="card__sub">Artist</span></button>').join("")
     +'<button type="button" class="card card--artist" data-addartist><span class="cv cv--round" style="background:var(--raised);box-shadow:none">'+svg(P.plus).replace("<svg",'<svg style="fill:var(--text2)"')+'</span><span class="card__name">Add artist</span></button></div></div>';
-  const mixShelf='<div class="sec"><div class="sec__h"><h2>Made for you</h2></div><div class="shelf">'+MIXES.map(m=>'<button type="button" class="card" data-go="mix-'+m.id+'">'+coverMix(m)+'<span class="card__name">'+esc(Filt.kara?m.name:m.mName)+'</span><span class="card__sub">'+(Filt.kara?"Karaoke picks from YouTube":"Music from YouTube")+'</span></button>').join("")+'</div></div>';
+  const mixShelf='<div class="sec"><div class="sec__h"><h2>Made for you</h2></div><div class="shelf">'+mixesNow().map(m=>'<button type="button" class="card" data-go="mix-'+m.id+'">'+coverMix(m)+'<span class="card__name">'+esc(mixName(m))+'</span><span class="card__sub">'+({kara:"Karaoke picks from YouTube",music:"Music from YouTube",kids:"Kids videos from YouTube"})[Mode]+'</span></button>').join("")+'</div></div>';
+  /* Kids mode leaves out the singers. */
+  const artists_=Mode==="kids"?"":artistShelf;
   const recentShelf=recent.length?'<div class="sec"><div class="sec__h"><h2>'+recentName()+'</h2></div><div class="shelf">'+recent.map(v=>'<button type="button" class="card" data-play="'+esc(v.id)+'" data-list="recent">'+coverVid(v)+'<span class="card__name">'+esc(v.title)+'</span><span class="card__sub">'+esc(v.channel)+'</span></button>').join("")+'</div></div>':"";
   if(!signedIn()){
-    body.innerHTML=signInCard("Sing your YouTube playlists","Sign in with your Google account to load your YouTube playlists, search karaoke videos and build playlists that sync back to YouTube.")+artistShelf+mixShelf;
+    body.innerHTML=signInCard("Sing your YouTube playlists","Sign in with your Google account to load your YouTube playlists, search karaoke videos and build playlists that sync back to YouTube.")+artists_+mixShelf;
     return;
   }
-  body.innerHTML='<div class="quick">'+skLabel("Loading your playlists")+skQuick(6)+'</div>'+recentShelf+artistShelf+mixShelf+'<div class="sec"><div class="sec__h"><h2>Your playlists</h2><button type="button" data-go="library">See all</button></div><div class="shelf" id="homePls">'+skCards(4)+'</div></div>';
+  body.innerHTML='<div class="quick">'+skLabel("Loading your playlists")+skQuick(6)+'</div>'+recentShelf+artists_+mixShelf+'<div class="sec"><div class="sec__h"><h2>Your playlists</h2><button type="button" data-go="library">See all</button></div><div class="shelf" id="homePls">'+skCards(4)+'</div></div>';
   try{
     const pls=await loadPlaylists();if(id!==renderId)return;
     const quick=body.querySelector(".quick");quick.hidden=!pls.length;
@@ -765,17 +843,17 @@ async function renderHome(id){
 function listInfo(key){
   let m;
   if((m=/^playlist-(.+)$/.exec(key))){const p=(Store.playlists||[]).find(x=>x.id===m[1])||Store.ext[m[1]];return{kind:"playlist",id:m[1],pl:p,own:!!(Store.playlists||[]).find(x=>x.id===m[1]),name:p?p.title:"Playlist",hue:hashHue(m[1]),cover:p?coverPl(p):coverPl({id:m[1],title:"",thumb:""})}}
-  if((m=/^artist-(.+)$/.exec(key))){const a=artists.find(x=>slug(x)===m[1])||m[1].replace(/-/g," ");return{kind:"artist",name:a,q:Filt.kara?a+" karaoke":a,hue:hashHue(a),cover:coverArtist(a)}}
-  if((m=/^mix-(.+)$/.exec(key))){const x=MIXES.find(y=>y.id===m[1]);return x&&{kind:"mix",name:Filt.kara?x.name:x.mName,q:Filt.kara?x.q:x.mQ,hue:x.hue,cover:coverMix(x)}}
+  if((m=/^artist-(.+)$/.exec(key))){const a=artists.find(x=>slug(x)===m[1])||m[1].replace(/-/g," ");return{kind:"artist",name:a,q:modeQuery(a),kids:Mode==="kids",hue:hashHue(a),cover:coverArtist(a)}}
+  if((m=/^mix-(.+)$/.exec(key))){const x=MIXES.concat(KIDS_MIXES).find(y=>y.id===m[1]);return x&&{kind:"mix",name:mixName(x),q:x.kids||Mode==="kara"?x.q:x.mQ,kids:!!x.kids,hue:x.hue,cover:coverMix(x)}}
   return null;
 }
 let listHidden=0;const showAllKeys=new Set();
 async function listItems(info,force){
   listHidden=0;
   if(info.kind==="playlist")return loadItems(info.id,force);
-  const all=await searchYT(info.q,force,true);
+  const all=await searchYT(info.q,force,!info.kids,info.kids);
   if(showAllKeys.has(route))return all;
-  const f=applyFilters(all,Filt.kara);listHidden=f.hidden;return f.out;
+  const f=applyFilters(all,Filt.kara&&!info.kids);listHidden=f.hidden;return f.out;
 }
 const hiddenNote=(n,key)=>n?'<p class="muted filt">'+n+(n===1?" video":" videos")+' hidden: '+(Filt.kara?"not a karaoke version, a Short, or longer than 15 minutes":"a Short, or longer than 15 minutes")+'. <button type="button" class="linkbtn" data-showall="'+esc(key)+'">Show '+(n===1?"it":"them")+'</button></p>':"";
 let listCache={key:"",items:[]};
@@ -784,7 +862,7 @@ async function renderList(id,fresh){
   $("ph").style.setProperty("--h",info.hue);
   $("phCover").innerHTML=info.cover;$("phCover").style.width=info.kind==="artist"?"min(52vw,210px)":"";
   $("phTitle").textContent=info.name;
-  $("phMeta").textContent=info.kind==="playlist"?"Your YouTube playlist":info.kind==="artist"?(Filt.kara?"Karaoke videos on YouTube":"Music videos on YouTube"):"Made for you · YouTube search";
+  $("phMeta").textContent=info.kind==="playlist"?"Your YouTube playlist":info.kind==="artist"?({kara:"Karaoke videos on YouTube",music:"Music videos on YouTube",kids:"Kids videos on YouTube"})[Mode]:info.kids?"For kids · YouTube search with SafeSearch":"Made for you · YouTube search";
   $("phMenu").hidden=info.kind==="mix"||(info.kind==="playlist"&&!info.own);
   $("shuffle").setAttribute("aria-pressed",String(Q.shuffle));
   if(!signedIn()){$("listBody").innerHTML=signInCard("Sign in to see this list","Encore loads songs straight from YouTube, so it needs your Google sign-in.");return}
@@ -803,7 +881,7 @@ async function renderList(id,fresh){
     listCache={key:route,items};
     const n=items.length;
     if(info.kind==="playlist"){const p=(Store.playlists||[]).find(x=>x.id===info.id)||Store.ext[info.id];if(p){$("phTitle").textContent=p.title;if(!$("phCover").querySelector("img")&&items[0]){p.thumb=p.thumb||items[0].thumb;$("phCover").innerHTML=coverPl(p)}}}
-    $("phMeta").textContent=$("phMeta").textContent.split(" · ")[0]+" · "+n+(n===1?" song":" songs");
+    $("phMeta").textContent=$("phMeta").textContent.split(" · ")[0]+" · "+n+(info.kids?(n===1?" video":" videos"):(n===1?" song":" songs"));
     $("listBody").innerHTML=n?'<ul class="list">'+items.map((v,i)=>trackRow(v,i,route)).join("")+'</ul>'
       :'<p class="muted" style="padding-top:12px">'+(info.kind==="playlist"?"This playlist is empty. Find a song in Search and tap ⋯ → Add to playlist.":"YouTube found nothing for this. Try another name in Search.")+'</p>';
     if(info.kind!=="playlist")$("listBody").insertAdjacentHTML("beforeend",hiddenNote(listHidden,route));
@@ -875,10 +953,10 @@ async function runSearch(){
   const raw=$("q").value.trim();if(!raw)return;
   if(!signedIn()){signIn();return}
   $("q").blur();
-  const q=Filt.kara&&!/karaoke/i.test(raw)?raw+" karaoke":raw;
+  const q=modeQuery(raw);
   if(parseYT(raw)){openLink(raw);return}
   $("searchBody").innerHTML=skTracks(6,false);
-  try{lastAll=await searchYT(q,false,Filt.music);lastQuery=raw;showAllSearch=false;paintHits(true)}catch(e){lastQuery="";$("searchBody").innerHTML=errBox(e,"search")}
+  try{lastAll=await searchYT(q,false,Mode!=="kids"&&Filt.music,Mode==="kids");lastQuery=raw;showAllSearch=false;paintHits(true)}catch(e){lastQuery="";$("searchBody").innerHTML=errBox(e,"search")}
 }
 
 /* ---------- Library ---------- */
@@ -1092,7 +1170,6 @@ function openSheet(html,label){
 function closeSheet(){const sh=$("sheet");if(sh.hidden)return;
   const fin=()=>{sh.hidden=true;sh.classList.remove("is-closing");document.body.classList.remove("sheet-open");placePlayer()};
   if(calm.matches){fin();return}sh.classList.add("is-closing");setTimeout(fin,220)}
-$("sheet").addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 function nameSheet(o){
   openSheet('<div class="sh"><h2>'+esc(o.title)+'</h2></div><form id="nameForm" novalidate><label class="field">'+esc(o.label)+'<input type="'+(o.url?"url":"text")+'" id="nameIn" maxlength="'+(o.url?400:100)+'" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(o.value||"")+'"'+(o.placeholder?' placeholder="'+esc(o.placeholder)+'"':'')+' enterkeyhint="done"></label><p class="err" id="nameErr" hidden></p><div class="row2"><button type="button" class="big big--ghost" data-close>Cancel</button><button type="submit" class="big">'+esc(o.cta)+'</button></div></form>',o.title);
   $("nameForm").onsubmit=async e=>{e.preventDefault();const v=$("nameIn").value.trim();
@@ -1281,21 +1358,68 @@ $("pasteLink").onclick=async()=>{
 };
 $("openYT").onclick=()=>{
   const raw=$("q").value.trim();
-  const q=raw?(Filt.kara&&!/karaoke/i.test(raw)?raw+" karaoke":raw):"karaoke";
+  const q=raw?modeQuery(raw):({kara:"karaoke",music:"music",kids:"videos for toddlers"})[Mode];
   window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(q),"_blank","noopener");
   toast("Find a song, tap Share → Copy link, then come back and tap Paste YouTube link.");
 };
 /* Filter pills remember their setting. Turning a filter off re-checks saved results first, so it rarely costs a new search. */
-const recentName=()=>Filt.kara?"Recently sung":"Recently played";
-function paintFilters(){document.querySelectorAll("#modeSwitch [data-mode]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.mode==="kara")===Filt.kara)));$("karaOnly").setAttribute("aria-pressed",String(Filt.kara));$("musicOnly").setAttribute("aria-pressed",String(Filt.music))}
-function setFilter(k){Filt[k]=!Filt[k];lsSet("encore.filters",{kara:Filt.kara,music:Filt.music});paintFilters();toast(k==="kara"?(Filt.kara?"Karaoke: showing karaoke versions":"Music: showing the original songs"):(Filt.music?"Showing music videos only":"Showing all kinds of videos"));if(lastQuery){lastQuery="";runSearch()}
-  /* Home and list pages show different songs in each mode, so draw them again. */
-  if(k==="kara"&&viewOf(route)!=="search"&&viewOf(route)!=="sing")render()}
-/* The header switch flips the same setting as the "Karaoke versions only" pill in Search. */
-$("modeSwitch").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b&&(b.dataset.mode==="kara")!==Filt.kara)setFilter("kara")});
-$("karaOnly").onclick=()=>setFilter("kara");
+const recentName=()=>({kara:"Recently sung",music:"Recently played",kids:"Recently watched"})[Mode];
+function paintFilters(){document.querySelectorAll("#modeSwitch [data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===Mode)));
+  /* Kids mode has its own search rules, so the karaoke and music pills step aside. */
+  $("karaOnly").hidden=$("musicOnly").hidden=Mode==="kids";
+  $("karaOnly").setAttribute("aria-pressed",String(Filt.kara));$("musicOnly").setAttribute("aria-pressed",String(Filt.music))}
+function setFilter(k){Filt[k]=!Filt[k];lsSet("encore.filters",{kara:Filt.kara,music:Filt.music});paintFilters();toast(Filt.music?"Showing music videos only":"Showing all kinds of videos");if(lastQuery){lastQuery="";runSearch()}}
+function setMode(m){
+  if(m===Mode)return;
+  Mode=m;Filt.kara=m==="kara";lsSet("encore.mode",m);lsSet("encore.filters",{kara:Filt.kara,music:Filt.music});paintFilters();
+  toast(({kara:"Karaoke: showing karaoke versions",music:"Music: showing the original songs",kids:"Kids: videos for little ones, with SafeSearch on"})[m]);
+  if(lastQuery){lastQuery="";runSearch()}
+  /* Home and list pages show different videos in each mode, so draw them again. */
+  if(viewOf(route)!=="search"&&viewOf(route)!=="sing")render();
+}
+/* The header switch. The "Karaoke versions only" pill in Search switches between Karaoke and Music. */
+$("modeSwitch").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
+$("karaOnly").onclick=()=>setMode(Mode==="kara"?"music":"kara");
 $("musicOnly").onclick=()=>setFilter("music");
 paintFilters();
+/* ---------- TV remote ----------
+   Arrow keys move the focus to the nearest button in that direction (TV browsers send arrows for
+   the remote's D-pad); OK presses it. Back closes the open sheet or the player, otherwise goes back. */
+const FOCUSABLE='button:not([disabled]),a[href],input,[tabindex="0"]';
+function moveFocus(dir){
+  const from=document.activeElement&&document.activeElement!==document.body?document.activeElement:null;
+  const scope=!$("sheet").hidden?$("sheet"):document;
+  const all=[...scope.querySelectorAll(FOCUSABLE)].filter(el=>{if(el===from||el.closest("[hidden]"))return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=="hidden"});
+  if(!from){const first=all.find(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight});if(first)first.focus();return}
+  const a=from.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;
+  let best=null,bestScore=Infinity;
+  for(const el of all){
+    const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,dx=x-ax,dy=y-ay;
+    const along=dir==="ArrowRight"?dx:dir==="ArrowLeft"?-dx:dir==="ArrowDown"?dy:-dy;
+    const across=dir==="ArrowRight"||dir==="ArrowLeft"?Math.abs(dy):Math.abs(dx);
+    if(along<=4)continue;
+    const score=along+across*2.5;
+    if(score<bestScore){bestScore=score;best=el}
+  }
+  if(best){best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:"nearest",behavior:calm.matches?"auto":"smooth"})}
+}
+const BACK_KEYS=new Set(["GoBack","BrowserBack","Escape"]),BACK_CODES=new Set([461,10009]);
+addEventListener("keydown",e=>{
+  const t=e.target,typing=t.tagName==="INPUT"&&t.type!=="range";
+  if(e.key==="MediaPlayPause"||e.key==="MediaPlay"||e.key==="MediaPause"){if(Q.cur()){e.preventDefault();$("play").click()}return}
+  if(e.key==="MediaTrackNext"){e.preventDefault();$("next").click();return}
+  if(e.key==="MediaTrackPrevious"){e.preventDefault();$("prev").click();return}
+  if(BACK_KEYS.has(e.key)||BACK_CODES.has(e.keyCode)||(e.key==="Backspace"&&!typing)){
+    if(typing&&e.key==="Escape"){t.blur();return}
+    if(!$("sheet").hidden){e.preventDefault();closeSheet();return}
+    if(viewOf(route)==="sing"){e.preventDefault();$("v-sing").querySelector(".sing__bar [data-back]").click();return}
+    if(e.key!=="Escape"&&viewOf(route)!=="home"){e.preventDefault();history.back()}
+    return}
+  if(!/^Arrow(Up|Down|Left|Right)$/.test(e.key)||typing&&(e.key==="ArrowLeft"||e.key==="ArrowRight"))return;
+  /* The seek bar keeps Left/Right for moving through the song. */
+  if(t.type==="range"&&(e.key==="ArrowLeft"||e.key==="ArrowRight"))return;
+  e.preventDefault();moveFocus(e.key);
+});
 addEventListener("keydown",e=>{if(e.code==="Space"&&viewOf(route)==="sing"&&!/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();$("play").click()}});
 
 /* Offline banner; when the connection comes back, screens that failed reload themselves. */
